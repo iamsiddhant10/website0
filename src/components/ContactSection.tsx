@@ -13,7 +13,7 @@ import {
   Instagram,
   Facebook,
 } from 'lucide-react';
-import { PROFILE } from '../data/portfolio';
+import { PROFILE } from '../content/portfolio';
 
 interface ContactFormState {
   name: string;

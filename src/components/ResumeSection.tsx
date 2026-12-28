@@ -7,7 +7,7 @@ import {
   LANGUAGES,
   PROFILE,
   SKILLS,
-} from '../data/portfolio';
+} from '../content/portfolio';
 
 export function ResumeSection() {
   return (

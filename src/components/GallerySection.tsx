@@ -5,7 +5,7 @@ import {
   GALLERY_PHOTOS,
   type GalleryCategory,
   type GalleryPhoto,
-} from '../data/portfolio';
+} from '../content/portfolio';
 
 export function GallerySection() {
   const [activeFilter, setActiveFilter] = useState<GalleryCategory>('all');

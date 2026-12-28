@@ -14,7 +14,7 @@ import { ContactSection } from './components/ContactSection';
 import {
   LANGUAGES,
   PROFILE,
-} from './data/portfolio';
+} from './content/portfolio';
 
 export default function App() {
   const [portraitFailed, setPortraitFailed] = useState(false);
