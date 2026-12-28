@@ -10,7 +10,7 @@ import {
   type DesignProject,
 } from '../content/portfolio';
 import { MonogramLogo } from './MonogramLogo';
-import { Reveal } from './MotionPrimitives';
+import { EditorialPhoto, Reveal } from './MotionPrimitives';
 
 export function PortfolioSection() {
   const [activeFilter, setActiveFilter] = useState<DesignCategory>('all');
@@ -75,19 +75,19 @@ export function PortfolioSection() {
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="bg-[#F5F5F5] text-[#000000] border-t border-[#E5E5E5] py-20 sm:py-28 lg:py-32"
+      className="bg-[#F5F5F5] text-[#000000] border-t border-[#E5E5E5] py-16 sm:py-24 lg:py-32"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         {/* Projects Header */}
         <Reveal>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-[#000000]">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-8 sm:pb-10 border-b border-[#000000]">
             <div className="max-w-2xl">
               <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#525252] mb-3">
                 04 — Projects &amp; Experience
               </p>
               <h2
                 id="projects-heading"
-                className="font-heading font-bold uppercase text-4xl sm:text-5xl lg:text-6xl tracking-[-0.03em] text-[#000000] leading-[0.98]"
+                className="font-heading font-bold uppercase text-3xl sm:text-5xl lg:text-6xl tracking-[-0.03em] text-[#000000] leading-[1.02] sm:leading-[0.98]"
               >
                 Selected Work
               </h2>
@@ -99,11 +99,11 @@ export function PortfolioSection() {
           </div>
         </Reveal>
 
-        {/* Design Category Filter Tabs */}
+        {/* Design Category Filter Tabs (Horizontally scrollable on narrow mobile) */}
         <div
           role="tablist"
           aria-label="Filter projects"
-          className="flex flex-wrap items-center gap-x-7 gap-y-2 py-7 border-b border-[#D4D4D4]"
+          className="flex flex-nowrap sm:flex-wrap items-center gap-x-6 sm:gap-x-7 gap-y-2 py-4 sm:py-6 border-b border-[#D4D4D4] overflow-x-auto no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0"
         >
           {DESIGN_FILTERS.map((filter) => {
             const isActive = activeFilter === filter.id;
@@ -119,7 +119,7 @@ export function PortfolioSection() {
                 type="button"
                 aria-selected={isActive}
                 onClick={() => setActiveFilter(filter.id)}
-                className={`relative pb-2 text-xs uppercase tracking-[0.18em] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative min-h-[44px] inline-flex items-center text-xs uppercase tracking-[0.18em] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive ? 'text-[#000000] font-bold' : 'text-[#737373] hover:text-[#000000]'
                 }`}
               >
@@ -193,7 +193,6 @@ export function PortfolioSection() {
                     >
                       <button
                         type="button"
-                        data-cursor="view"
                         onClick={() => setSelectedId(project.id)}
                         className="w-full text-left flex flex-col h-full cursor-pointer focus-visible:outline-offset-0"
                         aria-label={`Inspect project: ${project.title}`}
@@ -227,17 +226,13 @@ export function PortfolioSection() {
                           </div>
                         ) : (
                           <div className="relative w-full overflow-hidden bg-[#171717] border-b border-[#E5E5E5] aspect-[16/10]">
-                            <picture>
-                              <source srcSet={project.webpSrc} type="image/webp" />
-                              <img
-                                src={project.originalSrc}
-                                alt={project.alt}
-                                loading="lazy"
-                                decoding="async"
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover object-center grayscale contrast-110 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-[1.03] transition-all duration-700 ease-out"
-                              />
-                            </picture>
+                            <EditorialPhoto
+                              webpSrc={project.webpSrc ?? ''}
+                              originalSrc={project.originalSrc ?? ''}
+                              alt={project.alt}
+                              loading="lazy"
+                              className="w-full h-full object-cover object-center"
+                            />
                           </div>
                         )}
 
@@ -292,11 +287,11 @@ export function PortfolioSection() {
                 </h3>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 no-print">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 no-print">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#000000] border border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] px-4 py-2.5 transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] text-xs font-semibold uppercase tracking-[0.16em] text-[#000000] border border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] px-4 py-2.5 transition-colors cursor-pointer"
                 >
                   <Printer size={14} />
                   Print CV
@@ -304,7 +299,7 @@ export function PortfolioSection() {
                 <a
                   href={PROFILE.cvPdfPath}
                   download="Siddhant_Chaudhary_CV.pdf"
-                  className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] bg-[#000000] hover:bg-[#171717] text-[#FFFFFF] px-5 py-2.5 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] text-xs font-semibold uppercase tracking-[0.16em] bg-[#000000] hover:bg-[#171717] text-[#FFFFFF] px-5 py-2.5 transition-colors"
                 >
                   <Download size={14} />
                   Download CV
@@ -324,7 +319,7 @@ export function PortfolioSection() {
               className="absolute left-2 sm:left-3 top-2 bottom-2 w-[1.5px] bg-[#000000]"
             />
 
-            <ol className="space-y-7">
+            <ol className="space-y-6 sm:space-y-7">
               {EXPERIENCE_TIMELINE.map((item, idx) => (
                 <motion.li
                   key={item.title}
@@ -340,12 +335,12 @@ export function PortfolioSection() {
                 >
                   <span
                     aria-hidden="true"
-                    className={`absolute -left-[25px] sm:-left-[34px] top-2 w-3.5 h-3.5 border-2 border-[#000000] ${
+                    className={`absolute -left-[26px] sm:-left-[34px] top-2 w-3.5 h-3.5 border-2 border-[#000000] ${
                       idx === 0 ? 'bg-[#000000]' : 'bg-[#FFFFFF]'
                     }`}
                   />
 
-                  <div className="bg-[#FFFFFF] border border-[#D4D4D4] hover:border-[#000000] transition-colors p-6 sm:p-7">
+                  <div className="bg-[#FFFFFF] border border-[#D4D4D4] hover:border-[#000000] transition-colors p-5 sm:p-7">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#000000]">
                         {item.type}
@@ -388,7 +383,7 @@ export function PortfolioSection() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[75] bg-[#000000]/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-[75] bg-[#000000]/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-8"
             onClick={() => setSelectedId(null)}
           >
             <motion.div
@@ -397,9 +392,9 @@ export function PortfolioSection() {
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
               transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-4xl max-h-[90dvh] overflow-y-auto bg-[#FFFFFF] text-[#000000] border border-[#000000]"
+              className="w-full max-w-4xl max-h-[92dvh] overflow-y-auto bg-[#FFFFFF] text-[#000000] border border-[#000000]"
             >
-              <div className="flex items-center justify-between gap-4 px-5 sm:px-7 py-4 border-b border-[#E5E5E5]">
+              <div className="flex items-center justify-between gap-4 px-4 sm:px-7 py-3.5 border-b border-[#E5E5E5]">
                 <div className="flex items-center gap-3 text-xs uppercase tracking-[0.22em] text-[#525252]">
                   <span>{selectedProject.categoryLabel}</span>
                   <span aria-hidden="true">·</span>
@@ -412,7 +407,7 @@ export function PortfolioSection() {
                         type="button"
                         onClick={handlePrev}
                         aria-label="Previous project"
-                        className="w-9 h-9 flex items-center justify-center border border-[#D4D4D4] hover:border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                        className="w-11 h-11 flex items-center justify-center border border-[#D4D4D4] hover:border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] transition-colors cursor-pointer"
                       >
                         <ChevronLeft size={18} />
                       </button>
@@ -420,7 +415,7 @@ export function PortfolioSection() {
                         type="button"
                         onClick={handleNext}
                         aria-label="Next project"
-                        className="w-9 h-9 flex items-center justify-center border border-[#D4D4D4] hover:border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                        className="w-11 h-11 flex items-center justify-center border border-[#D4D4D4] hover:border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] transition-colors cursor-pointer"
                       >
                         <ChevronRight size={18} />
                       </button>
@@ -430,7 +425,7 @@ export function PortfolioSection() {
                     type="button"
                     onClick={() => setSelectedId(null)}
                     aria-label="Close project preview"
-                    className="w-9 h-9 flex items-center justify-center border border-[#D4D4D4] hover:border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                    className="w-11 h-11 flex items-center justify-center border border-[#D4D4D4] hover:border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] transition-colors cursor-pointer"
                   >
                     <X size={18} />
                   </button>

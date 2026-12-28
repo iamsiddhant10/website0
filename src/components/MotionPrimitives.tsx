@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   motion,
   useInView,
-  useMotionValue,
   useReducedMotion,
-  useSpring,
+  useScroll,
+  useTransform,
 } from 'framer-motion';
 
 interface RevealProps {
@@ -112,94 +112,68 @@ export function AnimatedCounter({ value, decimals = 0, pad = 0 }: AnimatedCounte
   );
 }
 
+interface EditorialPhotoProps {
+  webpSrc: string;
+  originalSrc: string;
+  alt: string;
+  className?: string;
+  loading?: 'eager' | 'lazy';
+  fetchPriority?: 'high' | 'low' | 'auto';
+  zoomScale?: string;
+}
+
 /**
- * Lightweight mix-blend-difference monochrome custom cursor on desktop pointer devices.
- * Automatically disabled for touchscreens and prefers-reduced-motion.
+ * Renders an editorial photograph that transitions continuously from monochrome
+ * to full color in real time as it scrolls through the viewport (on both mobile and desktop),
+ * while also snapping to full color immediately on desktop pointer hover.
  */
-export function CustomCursor() {
+export function EditorialPhoto({
+  webpSrc,
+  originalSrc,
+  alt,
+  className = 'w-full h-full object-cover object-center',
+  loading = 'lazy',
+  fetchPriority,
+}: EditorialPhotoProps) {
+  const ref = useRef<HTMLPictureElement>(null);
   const prefersReduced = useReducedMotion();
-  const [enabled, setEnabled] = useState(false);
-  const [hoverMode, setHoverMode] = useState<'default' | 'pointer' | 'view'>('default');
-  const [visible, setVisible] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
-  const mouseX = useMotionValue(-100);
-  const mouseY = useMotionValue(-100);
-  const smoothX = useSpring(mouseX, { stiffness: 500, damping: 40, mass: 0.35 });
-  const smoothY = useSpring(mouseY, { stiffness: 500, damping: 40, mass: 0.35 });
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 96%', 'start 46%'],
+  });
 
-  useEffect(() => {
-    if (prefersReduced) {
-      setEnabled(false);
-      return;
-    }
-    const finePointer = window.matchMedia('(pointer: fine)');
-    const sync = () => setEnabled(finePointer.matches);
-    sync();
-    finePointer.addEventListener('change', sync);
-    return () => finePointer.removeEventListener('change', sync);
-  }, [prefersReduced]);
+  const scrollFilter = useTransform(scrollYProgress, (progress) => {
+    const gray = Math.round((1 - progress) * 100);
+    const contrast = (1.06 - progress * 0.06).toFixed(3);
+    return `grayscale(${gray}%) contrast(${contrast})`;
+  });
 
-  useEffect(() => {
-    if (!enabled) return;
-
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') {
-        setVisible(false);
-        return;
-      }
-      mouseX.set(e.clientX);
-      mouseY.set(e.clientY);
-      setVisible(true);
-
-      const target = e.target as HTMLElement | null;
-      if (!target) {
-        setHoverMode('default');
-        return;
-      }
-      if (target.closest('[data-cursor="view"]')) {
-        setHoverMode('view');
-      } else if (target.closest('a, button, input, textarea, [role="button"], [role="tab"]')) {
-        setHoverMode('pointer');
-      } else {
-        setHoverMode('default');
-      }
-    };
-
-    const onLeave = () => setVisible(false);
-
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('mouseleave', onLeave);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      document.removeEventListener('mouseleave', onLeave);
-    };
-  }, [enabled, mouseX, mouseY]);
-
-  if (!enabled || !visible) return null;
-
-  const size = hoverMode === 'view' ? 68 : hoverMode === 'pointer' ? 38 : 14;
+  const scrollScale = useTransform(scrollYProgress, [0, 1], [1, 1.025]);
+  const pictureSizeClass = className.includes('h-auto') ? 'block w-full' : 'block w-full h-full';
 
   return (
-    <motion.div
-      aria-hidden="true"
-      style={{
-        x: smoothX,
-        y: smoothY,
-        translateX: '-50%',
-        translateY: '-50%',
-      }}
-      animate={{
-        width: size,
-        height: size,
-      }}
-      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-      className="fixed top-0 left-0 z-[90] pointer-events-none rounded-full bg-white mix-blend-difference flex items-center justify-center"
+    <picture
+      ref={ref}
+      className={pictureSizeClass}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
     >
-      {hoverMode === 'view' && (
-        <span className="font-heading text-[10px] font-bold uppercase tracking-[0.2em] text-black">
-          View
-        </span>
-      )}
-    </motion.div>
+      <source srcSet={webpSrc} type="image/webp" />
+      <motion.img
+        src={originalSrc}
+        alt={alt}
+        loading={loading}
+        fetchPriority={fetchPriority}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        style={{
+          filter: prefersReduced || isHovered ? 'grayscale(0%) contrast(1)' : scrollFilter,
+          scale: prefersReduced ? 1 : scrollScale,
+        }}
+        className={`${className} will-change-[filter,transform]`}
+      />
+    </picture>
   );
 }

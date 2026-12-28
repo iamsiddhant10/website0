@@ -35,18 +35,18 @@ export function SkillsSection() {
     <section
       id="skills"
       aria-labelledby="skills-heading"
-      className="bg-[#FFFFFF] text-[#000000] border-t border-[#E5E5E5] py-20 sm:py-28 lg:py-32"
+      className="bg-[#FFFFFF] text-[#000000] border-t border-[#E5E5E5] py-16 sm:py-24 lg:py-32"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <Reveal>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-[#000000]">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-8 sm:pb-10 border-b border-[#000000]">
             <div className="max-w-2xl">
               <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#525252] mb-3">
                 02 — Capabilities
               </p>
               <h2
                 id="skills-heading"
-                className="font-heading font-bold uppercase text-4xl sm:text-5xl lg:text-6xl tracking-[-0.03em] text-[#000000] leading-[0.98]"
+                className="font-heading font-bold uppercase text-3xl sm:text-5xl lg:text-6xl tracking-[-0.03em] text-[#000000] leading-[1.02] sm:leading-[0.98]"
               >
                 Skills &amp; Craft
               </h2>
@@ -72,12 +72,12 @@ export function SkillsSection() {
                 </div>
               </Reveal>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 {group.items.map((skill, idx) => {
                   const Icon = SKILL_ICON_MAP[skill.id] ?? Sparkles;
                   return (
                     <Reveal key={skill.id} delay={idx * 0.04} className="h-full">
-                      <div className="h-full bg-[#F5F5F5] border border-[#E5E5E5] hover:border-[#000000] hover:bg-[#FFFFFF] hover:-translate-y-1 transition-all duration-300 p-6 flex flex-col justify-between gap-8 group">
+                      <div className="h-full bg-[#F5F5F5] border border-[#E5E5E5] hover:border-[#000000] hover:bg-[#FFFFFF] hover:-translate-y-1 transition-all duration-300 p-5 sm:p-6 flex flex-col justify-between gap-5 sm:gap-8 group">
                         <div className="flex items-start justify-between">
                           <span className="w-11 h-11 border border-[#000000] bg-[#FFFFFF] text-[#000000] group-hover:bg-[#000000] group-hover:text-[#FFFFFF] transition-colors duration-300 flex items-center justify-center shrink-0">
                             <Icon size={18} strokeWidth={1.75} />

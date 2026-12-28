@@ -86,17 +86,17 @@ export function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="bg-[#000000] text-[#FFFFFF] border-t border-[#262626] py-20 sm:py-28 lg:py-32"
+      className="bg-[#000000] text-[#FFFFFF] border-t border-[#262626] py-16 sm:py-24 lg:py-32"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <Reveal>
-          <div className="pb-12 sm:pb-16 border-b border-[#262626]">
+          <div className="pb-10 sm:pb-16 border-b border-[#262626]">
             <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#A3A3A3] mb-4">
               05 — Inquiries
             </p>
             <h2
               id="contact-heading"
-              className="font-heading font-bold uppercase text-[clamp(2.5rem,7vw,5.5rem)] leading-[0.94] tracking-[-0.035em] text-[#FFFFFF] text-balance"
+              className="font-heading font-bold uppercase text-[clamp(2.15rem,8.5vw,5.5rem)] leading-[0.95] tracking-[-0.035em] text-[#FFFFFF] text-balance"
             >
               Let&apos;s Work Together.
             </h2>
@@ -131,7 +131,7 @@ export function ContactSection() {
                   type="button"
                   onClick={handleCopyEmail}
                   aria-label="Copy email address"
-                  className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#FFFFFF] border border-[#333333] hover:bg-[#FFFFFF] hover:text-[#000000] px-3 py-1.5 transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] text-xs uppercase tracking-[0.14em] text-[#FFFFFF] border border-[#333333] hover:bg-[#FFFFFF] hover:text-[#000000] px-3.5 py-2 transition-colors cursor-pointer shrink-0"
                 >
                   {copiedEmail ? (
                     <>
@@ -319,7 +319,7 @@ export function ContactSection() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center justify-center gap-2 bg-[#FFFFFF] hover:bg-[#E5E5E5] disabled:opacity-60 text-[#000000] text-xs font-bold uppercase tracking-[0.18em] px-8 py-4 transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[48px] bg-[#FFFFFF] hover:bg-[#E5E5E5] disabled:opacity-60 text-[#000000] text-xs font-bold uppercase tracking-[0.18em] px-8 py-4 transition-colors cursor-pointer shrink-0"
                 >
                   <Send size={14} />
                   {submitting ? 'Sending...' : 'Send Message'}

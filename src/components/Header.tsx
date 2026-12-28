@@ -45,6 +45,15 @@ export function Header() {
   }, []);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenuOpen(false);
     };
@@ -118,12 +127,12 @@ export function Header() {
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="lg:hidden inline-flex items-center justify-center w-10 h-10 border border-[#333333] bg-[#000000]/80 text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors shrink-0 cursor-pointer"
+          className="lg:hidden inline-flex items-center justify-center w-11 h-11 border border-[#333333] bg-[#000000]/80 text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors shrink-0 cursor-pointer"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
         >
-          {menuOpen ? <X size={18} /> : <Menu size={18} />}
+          {menuOpen ? <X size={19} /> : <Menu size={19} />}
         </button>
       </div>
 
@@ -136,7 +145,7 @@ export function Header() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:hidden bg-[#000000] border-b border-[#262626] px-5 pb-8 pt-3"
+            className="lg:hidden bg-[#000000] border-b border-[#262626] px-5 pb-8 pt-3 max-h-[calc(100dvh-72px)] overflow-y-auto"
           >
             <div className="flex flex-col divide-y divide-[#262626]">
               {NAV_LINKS.map((link, idx) => {

@@ -17,7 +17,7 @@ import { PortfolioSection } from './components/PortfolioSection';
 import { ContactSection } from './components/ContactSection';
 import {
   AnimatedCounter,
-  CustomCursor,
+  EditorialPhoto,
   ImageMaskReveal,
   Reveal,
 } from './components/MotionPrimitives';
@@ -58,7 +58,6 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#000000] text-[#FFFFFF] overflow-x-clip">
-        <CustomCursor />
         <BrandLoader />
         <Header />
 
@@ -90,7 +89,7 @@ export default function App() {
                   </div>
 
                   {/* Oversized Hero Title */}
-                  <h1 className="font-heading font-bold uppercase text-[clamp(2.75rem,7.8vw,6rem)] leading-[0.92] tracking-[-0.04em] text-[#FFFFFF]">
+                  <h1 className="font-heading font-bold uppercase text-[clamp(2.15rem,8.4vw,6rem)] leading-[0.94] tracking-[-0.04em] text-[#FFFFFF]">
                     <motion.span
                       className="block"
                       initial={prefersReduced ? false : { y: 32, opacity: 0 }}
@@ -113,7 +112,7 @@ export default function App() {
                     initial={prefersReduced ? false : { opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.65, delay: 0.26, ease: [0.16, 1, 0.3, 1] }}
-                    className="mt-6 text-sm sm:text-base text-[#A3A3A3] max-w-xl leading-relaxed"
+                    className="mt-5 sm:mt-6 text-sm sm:text-base text-[#A3A3A3] max-w-xl leading-relaxed"
                   >
                     {PROFILE.heroIntro}
                   </motion.p>
@@ -123,18 +122,18 @@ export default function App() {
                     initial={prefersReduced ? false : { opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.65, delay: 0.34, ease: [0.16, 1, 0.3, 1] }}
-                    className="mt-9 flex flex-wrap items-center gap-4"
+                    className="mt-8 sm:mt-9 w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4"
                   >
                     <a
                       href="#photography"
-                      className="inline-flex items-center gap-2 bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#000000] text-xs font-bold uppercase tracking-[0.18em] px-7 py-4 transition-colors"
+                      className="inline-flex items-center justify-center gap-2 bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#000000] text-xs font-bold uppercase tracking-[0.18em] px-7 py-4 transition-colors"
                     >
                       View Gallery
                       <ArrowUpRight size={15} />
                     </a>
                     <a
                       href="#contact"
-                      className="inline-flex items-center gap-2 border border-[#FFFFFF]/40 hover:border-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] text-[#FFFFFF] text-xs font-medium uppercase tracking-[0.18em] px-7 py-4 transition-colors"
+                      className="inline-flex items-center justify-center gap-2 border border-[#FFFFFF]/40 hover:border-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] text-[#FFFFFF] text-xs font-medium uppercase tracking-[0.18em] px-7 py-4 transition-colors"
                     >
                       Get in Touch
                     </a>
@@ -144,25 +143,19 @@ export default function App() {
                 {/* Masked Parallax Monochrome Portrait */}
                 <div className="lg:col-span-5 flex justify-center lg:justify-end">
                   <ImageMaskReveal className="w-full max-w-[390px] sm:max-w-[430px]">
-                    <div
-                      data-cursor="view"
-                      className="relative aspect-[4/5] w-full overflow-hidden border border-[#262626] bg-[#171717] group"
-                    >
+                    <div className="relative aspect-[4/5] w-full overflow-hidden border border-[#262626] bg-[#171717] group">
                       <motion.div
                         style={{ y: prefersReduced ? 0 : portraitY }}
                         className="absolute inset-[-5%] w-[110%] h-[110%]"
                       >
-                        <picture className="block w-full h-full">
-                          <source srcSet={PROFILE.portrait.lgWebp} type="image/webp" />
-                          <img
-                            src={PROFILE.portrait.original}
-                            alt={PROFILE.portrait.alt}
-                            fetchPriority="high"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover object-top grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 transition-all duration-700 ease-out"
-                          />
-                        </picture>
+                        <EditorialPhoto
+                          webpSrc={PROFILE.portrait.lgWebp}
+                          originalSrc={PROFILE.portrait.original}
+                          alt={PROFILE.portrait.alt}
+                          loading="eager"
+                          fetchPriority="high"
+                          className="w-full h-full object-cover object-top"
+                        />
                       </motion.div>
                       <div
                         aria-hidden="true"
@@ -203,30 +196,26 @@ export default function App() {
           <section
             id="about"
             aria-labelledby="about-heading"
-            className="bg-[#FFFFFF] text-[#000000] py-20 sm:py-28 lg:py-32"
+            className="bg-[#FFFFFF] text-[#000000] py-16 sm:py-24 lg:py-32"
           >
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
                 {/* Editorial Portrait & Monogram */}
                 <div className="lg:col-span-5 flex flex-col gap-6">
                   <ImageMaskReveal>
-                    <div className="aspect-square w-full max-w-[420px] overflow-hidden border border-[#000000] bg-[#F5F5F5] group">
-                      <picture>
-                        <source srcSet={PROFILE.portrait.dpWebp} type="image/webp" />
-                        <img
-                          src={PROFILE.portrait.original}
-                          alt={PROFILE.portrait.alt}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-center grayscale contrast-115 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-[1.03] transition-all duration-700 ease-out"
-                        />
-                      </picture>
+                    <div className="aspect-square w-full sm:max-w-[420px] overflow-hidden border border-[#000000] bg-[#F5F5F5] group">
+                      <EditorialPhoto
+                        webpSrc={PROFILE.portrait.dpWebp}
+                        originalSrc={PROFILE.portrait.original}
+                        alt={PROFILE.portrait.alt}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-center"
+                      />
                     </div>
                   </ImageMaskReveal>
 
                   <Reveal>
-                    <div className="flex items-center justify-between gap-4 max-w-[420px] pt-4 border-t border-[#000000]">
+                    <div className="flex items-center justify-between gap-4 sm:max-w-[420px] pt-4 border-t border-[#000000]">
                       <MonogramLogo variant="editorial" className="text-[#000000]" />
                       <MonogramLogo variant="compact" className="text-[#000000]" />
                     </div>
@@ -234,14 +223,14 @@ export default function App() {
                 </div>
 
                 {/* Bold Editorial Bio & Verified Metrics */}
-                <div className="lg:col-span-7 flex flex-col gap-8">
+                <div className="lg:col-span-7 flex flex-col gap-7 sm:gap-8">
                   <Reveal>
                     <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#525252] mb-3">
                       01 — Biography
                     </p>
                     <h2
                       id="about-heading"
-                      className="font-heading font-bold uppercase text-4xl sm:text-5xl lg:text-[54px] tracking-[-0.03em] text-[#000000] leading-[0.98]"
+                      className="font-heading font-bold uppercase text-3xl sm:text-5xl lg:text-[54px] tracking-[-0.03em] text-[#000000] leading-[1.02] sm:leading-[0.98]"
                     >
                       Restraint, Contrast &amp; Honest Stories.
                     </h2>
@@ -294,18 +283,18 @@ export default function App() {
                   </Reveal>
 
                   <Reveal delay={0.18}>
-                    <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
                       <a
                         href={PROFILE.cvPdfPath}
                         download="Siddhant_Chaudhary_CV.pdf"
-                        className="inline-flex items-center gap-2 bg-[#000000] hover:bg-[#171717] text-[#FFFFFF] text-xs font-bold uppercase tracking-[0.18em] px-7 py-4 transition-colors"
+                        className="inline-flex items-center justify-center gap-2 bg-[#000000] hover:bg-[#171717] text-[#FFFFFF] text-xs font-bold uppercase tracking-[0.18em] px-7 py-4 transition-colors"
                       >
                         <Download size={14} />
                         Download CV (PDF)
                       </a>
                       <a
                         href="#projects"
-                        className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#000000] border border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] px-7 py-4 transition-colors"
+                        className="inline-flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#000000] border border-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF] px-7 py-4 transition-colors"
                       >
                         View Experience
                       </a>
@@ -390,7 +379,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={scrollToTop}
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#A3A3A3] hover:text-[#000000] hover:bg-[#FFFFFF] border border-[#333333] px-4 py-2 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.2em] text-[#A3A3A3] hover:text-[#000000] hover:bg-[#FFFFFF] border border-[#333333] px-5 py-2.5 transition-colors cursor-pointer"
               >
                 Back to Top
                 <ArrowUp size={13} />

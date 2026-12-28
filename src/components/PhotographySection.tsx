@@ -14,7 +14,7 @@ import {
   type GalleryPhoto,
   type PhotoCategory,
 } from '../content/portfolio';
-import { ImageMaskReveal, Reveal } from './MotionPrimitives';
+import { EditorialPhoto, ImageMaskReveal, Reveal } from './MotionPrimitives';
 
 export function PhotographySection() {
   const [activeCategory, setActiveCategory] = useState<PhotoCategory>('all');
@@ -114,18 +114,18 @@ export function PhotographySection() {
     <section
       id="photography"
       aria-labelledby="photography-heading"
-      className="bg-[#000000] text-[#FFFFFF] border-t border-[#262626] pt-20 sm:pt-28 lg:pt-32 pb-20 sm:pb-28 lg:pb-32"
+      className="bg-[#000000] text-[#FFFFFF] border-t border-[#262626] pt-16 sm:pt-24 lg:pt-32 pb-16 sm:pb-24 lg:pb-32"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <Reveal>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-[#262626]">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-8 sm:pb-10 border-b border-[#262626]">
             <div className="max-w-2xl">
               <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#A3A3A3] mb-3">
                 03 — Cinematic Gallery
               </p>
               <h2
                 id="photography-heading"
-                className="font-heading font-bold uppercase text-4xl sm:text-5xl lg:text-6xl tracking-[-0.03em] text-[#FFFFFF] leading-[0.98]"
+                className="font-heading font-bold uppercase text-3xl sm:text-5xl lg:text-6xl tracking-[-0.03em] text-[#FFFFFF] leading-[1.02] sm:leading-[0.98]"
               >
                 Photography
               </h2>
@@ -141,10 +141,9 @@ export function PhotographySection() {
       {/* Edge-to-Edge Featured Panoramic Frame */}
       <div ref={featureRef} className="mt-10 sm:mt-12 w-full">
         <ImageMaskReveal>
-          <div className="relative w-full aspect-[16/10] sm:aspect-[21/9] overflow-hidden bg-[#171717] border-y border-[#262626] group">
+          <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9] overflow-hidden bg-[#171717] border-y border-[#262626] group">
             <button
               type="button"
-              data-cursor="view"
               onClick={() => openPhoto(featuredPhoto.id)}
               className="w-full h-full relative block text-left cursor-pointer"
               aria-label={`View featured photograph: ${featuredPhoto.title}`}
@@ -153,17 +152,14 @@ export function PhotographySection() {
                 style={{ y: prefersReduced ? 0 : featureY }}
                 className="absolute inset-[-7%] w-[114%] h-[114%]"
               >
-                <picture className="block w-full h-full">
-                  <source srcSet={featuredPhoto.lightboxWebpSrc} type="image/webp" />
-                  <img
-                    src={featuredPhoto.originalSrc}
-                    alt={featuredPhoto.alt}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-center grayscale contrast-110 group-hover:grayscale-0 group-hover:contrast-100 transition-all duration-700 ease-out group-hover:scale-[1.02]"
-                  />
-                </picture>
+                <EditorialPhoto
+                  webpSrc={featuredPhoto.lightboxWebpSrc}
+                  originalSrc={featuredPhoto.originalSrc}
+                  alt={featuredPhoto.alt}
+                  loading="lazy"
+                  zoomScale="group-hover:scale-[1.02]"
+                  className="w-full h-full object-cover object-center"
+                />
               </motion.div>
 
               <div
@@ -190,12 +186,12 @@ export function PhotographySection() {
         </ImageMaskReveal>
       </div>
 
-      {/* Category Filter Tabs */}
+      {/* Category Filter Tabs (Horizontally scrollable on narrow mobile) */}
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <div
           role="tablist"
           aria-label="Filter photography archive"
-          className="flex flex-wrap items-center gap-x-7 gap-y-2 py-7 mt-4 border-b border-[#262626]"
+          className="flex flex-nowrap sm:flex-wrap items-center gap-x-6 sm:gap-x-7 gap-y-2 py-4 sm:py-6 mt-4 border-b border-[#262626] overflow-x-auto no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0"
         >
           {PHOTO_FILTERS.map((filter) => {
             const isActive = activeCategory === filter.id;
@@ -211,7 +207,7 @@ export function PhotographySection() {
                 type="button"
                 aria-selected={isActive}
                 onClick={() => setActiveCategory(filter.id)}
-                className={`relative pb-2 text-xs uppercase tracking-[0.18em] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative min-h-[44px] inline-flex items-center text-xs uppercase tracking-[0.18em] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive ? 'text-[#FFFFFF]' : 'text-[#737373] hover:text-[#FFFFFF]'
                 }`}
               >
@@ -249,23 +245,19 @@ export function PhotographySection() {
                 >
                   <button
                     type="button"
-                    data-cursor="view"
                     onClick={() => openPhoto(photo.id)}
                     className="block w-full text-left cursor-pointer focus-visible:outline-offset-0 relative"
                     aria-label={`View photograph ${photo.title} in ${photo.location}`}
                   >
                     <div className="relative overflow-hidden bg-[#000000]">
-                      <picture className="block w-full">
-                        <source srcSet={photo.webpSrc} type="image/webp" />
-                        <img
-                          src={photo.originalSrc}
-                          alt={photo.alt}
-                          loading={index < 3 ? 'eager' : 'lazy'}
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-auto block grayscale contrast-110 group-hover:grayscale-0 group-hover:contrast-100 group-hover:scale-[1.04] transition-all duration-700 ease-out"
-                        />
-                      </picture>
+                      <EditorialPhoto
+                        webpSrc={photo.webpSrc}
+                        originalSrc={photo.originalSrc}
+                        alt={photo.alt}
+                        loading={index < 3 ? 'eager' : 'lazy'}
+                        zoomScale="group-hover:scale-[1.04]"
+                        className="w-full h-auto block"
+                      />
 
                       {/* Editorial Hover Overlay */}
                       <div
@@ -319,7 +311,7 @@ export function PhotographySection() {
             onClick={() => setLightboxId(null)}
           >
             <div
-              className="flex items-center justify-between gap-4 px-5 sm:px-8 py-4 border-b border-[#262626] shrink-0"
+              className="flex items-center justify-between gap-4 px-4 sm:px-8 pt-[max(0.85rem,env(safe-area-inset-top))] pb-3.5 border-b border-[#262626] shrink-0"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3 text-xs uppercase tracking-[0.22em] text-[#A3A3A3] tabular-nums">
@@ -336,7 +328,7 @@ export function PhotographySection() {
                   href={activePhoto.originalSrc}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#FFFFFF] border border-[#333333] hover:bg-[#FFFFFF] hover:text-[#000000] px-3 py-2 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-medium uppercase tracking-[0.14em] text-[#FFFFFF] border border-[#333333] hover:bg-[#FFFFFF] hover:text-[#000000] px-3.5 transition-colors"
                 >
                   Original file
                   <ArrowUpRight size={14} />
@@ -345,7 +337,7 @@ export function PhotographySection() {
                   type="button"
                   onClick={() => setLightboxId(null)}
                   aria-label="Close lightbox"
-                  className="w-9 h-9 flex items-center justify-center border border-[#333333] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors cursor-pointer"
+                  className="w-11 h-11 flex items-center justify-center border border-[#333333] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -353,7 +345,7 @@ export function PhotographySection() {
             </div>
 
             <div
-              className="relative flex-1 min-h-0 flex items-center justify-center px-4 sm:px-16 py-4 overflow-hidden touch-pan-y"
+              className="relative flex-1 min-h-0 flex items-center justify-center px-3 sm:px-16 py-3 sm:py-4 overflow-hidden touch-pan-y"
               onClick={(e) => e.stopPropagation()}
             >
               {filteredPhotos.length > 1 && (
@@ -361,7 +353,7 @@ export function PhotographySection() {
                   type="button"
                   onClick={handlePrev}
                   aria-label="Previous photograph"
-                  className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-10 w-11 h-11 flex items-center justify-center bg-[#000000]/80 border border-[#333333] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors cursor-pointer"
+                  className="hidden sm:flex absolute left-6 top-1/2 -translate-y-1/2 z-10 w-11 h-11 items-center justify-center bg-[#000000]/80 border border-[#333333] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors cursor-pointer"
                 >
                   <ChevronLeft size={20} />
                 </button>
@@ -387,7 +379,7 @@ export function PhotographySection() {
                       alt={activePhoto.alt}
                       draggable={false}
                       referrerPolicy="no-referrer"
-                      className="max-w-full max-h-[calc(100dvh-210px)] object-contain select-none"
+                      className="max-w-full max-h-[calc(100dvh-225px)] object-contain select-none"
                     />
                   </picture>
                 </motion.div>
@@ -398,7 +390,7 @@ export function PhotographySection() {
                   type="button"
                   onClick={handleNext}
                   aria-label="Next photograph"
-                  className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-10 w-11 h-11 flex items-center justify-center bg-[#000000]/80 border border-[#333333] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors cursor-pointer"
+                  className="hidden sm:flex absolute right-6 top-1/2 -translate-y-1/2 z-10 w-11 h-11 items-center justify-center bg-[#000000]/80 border border-[#333333] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors cursor-pointer"
                 >
                   <ChevronRight size={20} />
                 </button>
@@ -406,24 +398,47 @@ export function PhotographySection() {
             </div>
 
             <div
-              className="px-5 sm:px-8 py-4 border-t border-[#262626] bg-[#000000] shrink-0"
+              className="px-4 sm:px-8 pt-3.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t border-[#262626] bg-[#000000] shrink-0"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-                <div>
+              <div className="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
+                <div className="min-w-0">
                   <h3
                     id="lightbox-title"
                     className="font-heading font-bold uppercase text-sm sm:text-base text-[#FFFFFF] tracking-[0.04em]"
                   >
                     {activePhoto.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#A3A3A3] mt-1 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#A3A3A3] mt-1 leading-relaxed line-clamp-2 sm:line-clamp-none">
                     {activePhoto.caption}
                   </p>
                 </div>
-                <p className="text-xs text-[#737373] shrink-0 tabular-nums">
-                  {activePhoto.location} · {activePhoto.year}
-                </p>
+
+                <div className="flex items-center justify-between gap-4 shrink-0">
+                  <p className="text-xs text-[#737373] tabular-nums">
+                    {activePhoto.location} · {activePhoto.year}
+                  </p>
+                  {filteredPhotos.length > 1 && (
+                    <div className="flex sm:hidden items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handlePrev}
+                        aria-label="Previous photograph"
+                        className="w-11 h-11 flex items-center justify-center border border-[#333333] text-[#FFFFFF] active:bg-[#FFFFFF] active:text-[#000000] transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        aria-label="Next photograph"
+                        className="w-11 h-11 flex items-center justify-center border border-[#333333] text-[#FFFFFF] active:bg-[#FFFFFF] active:text-[#000000] transition-colors cursor-pointer"
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </motion.div>
