@@ -1,128 +1,166 @@
 import { useState, useEffect } from 'react';
+import { motion, AnimatePresence, useScroll, useSpring, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
-import { LogoMark } from './LogoMark';
+import { MonogramLogo } from './MonogramLogo';
 
 const NAV_LINKS = [
-  { label: 'About', href: '#about' },
-  { label: 'Gallery', href: '#gallery' },
-  { label: 'Resume', href: '#resume' },
-  { label: 'Social', href: '#connect' },
+  { id: 'home', label: 'Home', href: '#home' },
+  { id: 'about', label: 'About', href: '#about' },
+  { id: 'skills', label: 'Skills', href: '#skills' },
+  { id: 'photography', label: 'Photography', href: '#photography' },
+  { id: 'projects', label: 'Work & CV', href: '#projects' },
+  { id: 'contact', label: 'Contact', href: '#contact' },
 ];
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeId, setActiveId] = useState('home');
+  const prefersReduced = useReducedMotion();
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const syncActiveSection = () => {
+      setScrolled(window.scrollY > 32);
+      const probeY = window.scrollY + window.innerHeight * 0.35;
+      let current = NAV_LINKS[0].id;
+      for (const link of NAV_LINKS) {
+        const el = document.getElementById(link.id);
+        if (el && el.offsetTop <= probeY) {
+          current = link.id;
+        }
+      }
+      setActiveId(current);
+    };
+
+    syncActiveSection();
+    window.addEventListener('scroll', syncActiveSection, { passive: true });
+    return () => window.removeEventListener('scroll', syncActiveSection);
   }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenuOpen(false);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  useEffect(() => {
     const onResize = () => {
-      if (window.innerWidth >= 768) setMenuOpen(false);
+      if (window.innerWidth >= 1024) setMenuOpen(false);
     };
+    window.addEventListener('keydown', onKeyDown);
     window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-colors duration-200 ${
-        scrolled
-          ? 'bg-[#F7F8FA]/95 backdrop-blur-md border-b border-slate-200/80'
-          : 'bg-[#F7F8FA] border-b border-transparent'
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 text-[#FFFFFF] ${
+        scrolled || menuOpen
+          ? 'bg-[#000000]/88 backdrop-blur-md border-b border-[#262626]'
+          : 'bg-transparent border-b border-transparent'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3 sm:gap-8">
-        {/* Zone 1: Single-line Brand Wordmark */}
+      {/* Monochrome Scroll Progress Hairline */}
+      <motion.div
+        aria-hidden="true"
+        style={{
+          scaleX: prefersReduced ? scrollYProgress : smoothProgress,
+          transformOrigin: '0% 50%',
+        }}
+        className="absolute top-0 left-0 right-0 h-[1.5px] bg-[#FFFFFF] z-20"
+      />
+
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-18 flex items-center justify-between gap-4">
         <a
-          href="#top"
-          className="inline-flex items-center gap-2 sm:gap-2.5 text-[#0F172A] whitespace-nowrap min-w-0 shrink group"
+          href="#home"
           onClick={() => setMenuOpen(false)}
+          className="inline-flex items-center text-[#FFFFFF] min-w-0 shrink"
+          aria-label="Siddhant Chaudhary Home"
         >
-          <LogoMark size={28} className="shrink-0 transition-transform duration-200 group-hover:scale-105" />
-          <span className="font-display text-[15px] sm:text-[17px] font-bold tracking-tight truncate">
-            Siddhant Chaudhary
-          </span>
+          <MonogramLogo variant="horizontal" />
         </a>
 
-        {/* Zone 2: 4 clean single-line navigation links */}
         <nav
           aria-label="Primary"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
+          className="hidden lg:flex items-center gap-7 text-xs font-medium uppercase tracking-[0.18em] text-[#A3A3A3]"
         >
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0 relative py-1 after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1.5px] after:w-0 after:bg-[#1D4ED8] hover:after:w-full after:transition-all after:duration-200"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
-        {/* Zone 3: 1 primary action (desktop) + compact mobile toggle */}
-        <div className="flex items-center gap-3 shrink-0">
-          <a
-            href="#contact"
-            className="hidden md:inline-flex items-center justify-center px-5 py-2 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1D4ED8] rounded-lg transition-colors duration-200 whitespace-nowrap shrink-0"
-          >
-            Contact
-          </a>
-
-          <button
-            type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg text-[#0F172A] hover:bg-slate-200/70 transition-colors"
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Navigation Drawer */}
-      {menuOpen && (
-        <nav
-          id="mobile-nav"
-          aria-label="Mobile"
-          className="md:hidden border-t border-slate-200 bg-white px-5 py-4 shadow-sm"
-        >
-          <div className="flex flex-col space-y-1">
-            {NAV_LINKS.map((link) => (
+          {NAV_LINKS.map((link) => {
+            const isActive = activeId === link.id;
+            return (
               <a
                 key={link.href}
                 href={link.href}
-                onClick={() => setMenuOpen(false)}
-                className="px-3 py-3 text-base font-medium text-slate-700 hover:text-[#0F172A] hover:bg-slate-50 rounded-lg transition-colors"
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative py-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  isActive ? 'text-[#FFFFFF]' : 'hover:text-[#FFFFFF]'
+                }`}
               >
                 {link.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="bw-nav-underline"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#FFFFFF]"
+                  />
+                )}
               </a>
-            ))}
-            <a
-              href="#contact"
-              onClick={() => setMenuOpen(false)}
-              className="mt-2 inline-flex items-center justify-center px-4 py-3 text-base font-medium text-white bg-[#0F172A] hover:bg-[#1D4ED8] rounded-lg transition-colors"
-            >
-              Contact
-            </a>
-          </div>
+            );
+          })}
         </nav>
-      )}
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className="lg:hidden inline-flex items-center justify-center w-10 h-10 border border-[#333333] bg-[#000000]/80 text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors shrink-0 cursor-pointer"
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+        >
+          {menuOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.nav
+            id="mobile-menu"
+            aria-label="Mobile"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:hidden bg-[#000000] border-b border-[#262626] px-5 pb-8 pt-3"
+          >
+            <div className="flex flex-col divide-y divide-[#262626]">
+              {NAV_LINKS.map((link, idx) => {
+                const isActive = activeId === link.id;
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={`py-4 font-heading text-lg uppercase tracking-[0.06em] flex items-center justify-between transition-colors ${
+                      isActive ? 'text-[#FFFFFF] font-bold' : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    <span className="font-sans text-xs tabular-nums text-[#737373]">
+                      0{idx + 1}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

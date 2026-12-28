@@ -26,13 +26,7 @@ interface ContactMessageRecord {
   receivedAt: string;
 }
 
-const ALLOWED_SUBJECTS = new Set([
-  'General Inquiry',
-  'Graphic Design Collaboration',
-  'Photography & Video',
-  'Freelance Project',
-  'Opportunity / Networking',
-]);
+const DEFAULT_SUBJECT = 'General Inquiry';
 
 // Lightweight in-memory IP rate limiter (5 requests per 15 minutes)
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
@@ -75,39 +69,46 @@ function isValidEmail(email: string): boolean {
   return email.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
-async function saveMessage(record: ContactMessageRecord): Promise<void> {
-  // Enforce strict directory boundary check
-  if (!MESSAGES_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid storage path.');
-  }
-  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+let writeQueue: Promise<void> = Promise.resolve();
 
-  let existing: ContactMessageRecord[] = [];
-  try {
-    const raw = await fs.promises.readFile(MESSAGES_FILE, 'utf-8');
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      existing = parsed;
+function saveMessage(record: ContactMessageRecord): Promise<void> {
+  const task = writeQueue.then(async () => {
+    // Enforce strict directory boundary check
+    if (!MESSAGES_FILE.startsWith(DATA_DIR + path.sep)) {
+      throw new Error('Invalid storage path.');
     }
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code !== 'ENOENT') {
-      throw err;
+    await fs.promises.mkdir(DATA_DIR, { recursive: true });
+
+    let existing: ContactMessageRecord[] = [];
+    try {
+      const raw = await fs.promises.readFile(MESSAGES_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        existing = parsed;
+      }
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT') {
+        throw err;
+      }
     }
-  }
 
-  existing.unshift(record);
-  const capped = existing.slice(0, 500);
-  const tempPath = path.resolve(
-    DATA_DIR,
-    `.contact_messages.${crypto.randomBytes(6).toString('hex')}.tmp`
-  );
-  if (!tempPath.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid temp file path.');
-  }
+    existing.unshift(record);
+    const capped = existing.slice(0, 500);
+    const tempPath = path.resolve(
+      DATA_DIR,
+      `.contact_messages.${crypto.randomBytes(6).toString('hex')}.tmp`
+    );
+    if (!tempPath.startsWith(DATA_DIR + path.sep)) {
+      throw new Error('Invalid temp file path.');
+    }
 
-  await fs.promises.writeFile(tempPath, JSON.stringify(capped, null, 2), 'utf-8');
-  await fs.promises.rename(tempPath, MESSAGES_FILE);
+    await fs.promises.writeFile(tempPath, JSON.stringify(capped, null, 2), 'utf-8');
+    await fs.promises.rename(tempPath, MESSAGES_FILE);
+  });
+
+  writeQueue = task.catch(() => {});
+  return task;
 }
 
 async function startServer() {
@@ -116,6 +117,22 @@ async function startServer() {
   app.disable('x-powered-by');
 
   app.use(express.json({ limit: '32kb' }));
+
+  // Return clean JSON error for malformed JSON payloads without leaking stack traces
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+        res.status(400).json({ ok: false, error: 'Invalid JSON request body.' });
+        return;
+      }
+      next(err);
+    }
+  );
 
   // Baseline security headers (avoiding X-Frame-Options for preview iframe compatibility)
   app.use((_req, res, next) => {
@@ -160,8 +177,8 @@ async function startServer() {
 
     const name = cleanSingleLine(body.name, 100);
     const email = cleanSingleLine(body.email, 160).toLowerCase();
-    const rawSubject = cleanSingleLine(body.subject, 80);
-    const subject = ALLOWED_SUBJECTS.has(rawSubject) ? rawSubject : 'General Inquiry';
+    const rawSubject = cleanSingleLine(body.subject, 120);
+    const subject = rawSubject.length > 0 ? rawSubject : DEFAULT_SUBJECT;
     const message = cleanMultiLine(body.message, 2000);
 
     if (name.length < 2) {
@@ -207,10 +224,16 @@ async function startServer() {
 
   // Dynamic SEO endpoints
   const resolveBaseUrl = (req: express.Request): string => {
-    const raw = process.env.APP_URL || `${req.protocol}://${req.get('host') || 'localhost'}`;
+    const rawHost = req.get('host') || 'localhost';
+    const safeHost = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost) ? rawHost : 'localhost';
+    const raw = process.env.APP_URL || `${req.protocol}://${safeHost}`;
     try {
       const parsed = new URL(raw);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      if (
+        (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+        parsed.username ||
+        parsed.password
+      ) {
         return '';
       }
       return parsed.origin;
