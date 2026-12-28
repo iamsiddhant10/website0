@@ -28,6 +28,14 @@ export function Header() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= 768) setMenuOpen(false);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   return (
     <header
       className={`sticky top-0 z-40 transition-colors duration-200 ${
@@ -36,15 +44,15 @@ export function Header() {
           : 'bg-[#F7F8FA] border-b border-transparent'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3 sm:gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
-          className="inline-flex items-center gap-2.5 text-[#0F172A] whitespace-nowrap shrink-0 group"
+          className="inline-flex items-center gap-2 sm:gap-2.5 text-[#0F172A] whitespace-nowrap min-w-0 shrink group"
           onClick={() => setMenuOpen(false)}
         >
-          <LogoMark size={28} className="transition-transform duration-200 group-hover:scale-105" />
-          <span className="font-display text-[17px] font-bold tracking-tight">
+          <LogoMark size={28} className="shrink-0 transition-transform duration-200 group-hover:scale-105" />
+          <span className="font-display text-[15px] sm:text-[17px] font-bold tracking-tight truncate">
             Siddhant Chaudhary
           </span>
         </a>

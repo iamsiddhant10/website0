@@ -177,10 +177,10 @@ export function ResumeSection() {
                 {LANGUAGES.map((lang) => (
                   <div
                     key={lang.name}
-                    className="py-2.5 flex items-baseline justify-between gap-4 text-sm"
+                    className="py-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm"
                   >
                     <dt className="font-medium text-[#0F172A]">{lang.name}</dt>
-                    <dd className="text-slate-600 text-right tabular-nums">
+                    <dd className="text-slate-600 tabular-nums">
                       {lang.level}
                     </dd>
                   </div>

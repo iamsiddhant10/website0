@@ -79,7 +79,7 @@ export function GallerySection() {
           <div
             role="tablist"
             aria-label="Filter gallery by category"
-            className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl self-start md:self-auto overflow-x-auto max-w-full"
+            className="flex flex-wrap sm:inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl self-start md:self-auto max-w-full"
           >
             {GALLERY_FILTERS.map((filter) => {
               const count =
@@ -94,7 +94,7 @@ export function GallerySection() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleFilterChange(filter.id)}
-                  className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 whitespace-nowrap shrink-0 tabular-nums ${
+                  className={`px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 whitespace-nowrap shrink-0 tabular-nums touch-manipulation ${
                     isActive
                       ? 'bg-white text-[#0F172A] shadow-sm'
                       : 'text-slate-600 hover:text-[#0F172A]'
@@ -148,14 +148,18 @@ export function GallerySection() {
             </div>
 
             {/* Row 3: Three balanced Portrait Studies */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-stretch">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 items-stretch">
               {GALLERY_PHOTOS.slice(5, 8).map((photo, offset) => {
                 const idx = offset + 5;
                 return (
                   <PhotoCard
                     key={photo.id}
                     photo={photo}
-                    spanClass="col-span-1"
+                    spanClass={
+                      offset === 2
+                        ? 'sm:col-span-2 sm:w-[calc(50%-0.625rem)] sm:mx-auto md:w-full md:col-span-1'
+                        : 'col-span-1'
+                    }
                     aspectClass="aspect-[3/4]"
                     failed={Boolean(failedIds[photo.id])}
                     onError={() => setFailedIds((prev) => ({ ...prev, [photo.id]: true }))}
@@ -190,7 +194,7 @@ export function GallerySection() {
           role="dialog"
           aria-modal="true"
           aria-label={selectedPhoto.title}
-          className="fixed inset-0 z-50 bg-[#070B14]/95 backdrop-blur-sm flex flex-col justify-between p-4 sm:p-6"
+          className="fixed inset-0 z-50 h-[100dvh] overflow-y-auto bg-[#070B14]/95 backdrop-blur-sm flex flex-col justify-between p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]"
           onClick={handleClose}
         >
           {/* Top Bar */}
@@ -238,14 +242,14 @@ export function GallerySection() {
               <ChevronLeft size={22} />
             </button>
 
-            <div className="flex-1 flex items-center justify-center h-full max-h-[72vh] overflow-hidden">
+            <div className="flex-1 flex items-center justify-center h-full max-h-[58dvh] sm:max-h-[70dvh] overflow-hidden">
               <picture className="flex items-center justify-center max-h-full max-w-full">
                 <source srcSet={selectedPhoto.lightboxWebpSrc} type="image/webp" />
                 <img
                   src={selectedPhoto.originalSrc}
                   alt={selectedPhoto.alt}
                   referrerPolicy="no-referrer"
-                  className="max-h-[72vh] w-auto max-w-full object-contain rounded-xl shadow-2xl"
+                  className="max-h-[58dvh] sm:max-h-[70dvh] w-auto max-w-full object-contain rounded-xl shadow-2xl"
                 />
               </picture>
             </div>

@@ -40,7 +40,7 @@ export default function App() {
   }, []);
 
   return (
-    <div id="top" className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#0F172A]">
+    <div id="top" className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#0F172A] overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#0F172A] focus:text-white focus:rounded-lg"
@@ -118,7 +118,7 @@ export default function App() {
               {/* Right Column: Portrait DP */}
               <div className="lg:col-span-5 flex flex-col">
                 <figure className="flex-1 flex flex-col">
-                  <div className="relative flex-1 min-h-[380px] sm:min-h-[440px] lg:min-h-[500px] overflow-hidden rounded-2xl bg-slate-200 border border-slate-200/80">
+                  <div className="relative flex-1 aspect-[4/5] max-h-[560px] lg:max-h-none lg:aspect-auto lg:min-h-[500px] overflow-hidden rounded-2xl bg-slate-200 border border-slate-200/80">
                     {portraitFailed ? (
                       <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 p-8 text-center">
                         <LogoMark size={64} />

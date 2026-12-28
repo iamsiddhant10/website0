@@ -133,7 +133,7 @@ export function ContactSection() {
       <div className="max-w-6xl mx-auto px-5 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left Column: Direct Details & Social Links */}
-          <div className="lg:col-span-5" id="connect">
+          <div className="lg:col-span-5 scroll-mt-24" id="connect">
             <p className="text-sm font-medium text-[#1D4ED8] mb-2">
               Get in Touch
             </p>
@@ -172,10 +172,10 @@ export function ContactSection() {
 
             {/* Direct Contact Rows */}
             <dl className="mt-6 space-y-4 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <Mail size={18} className="text-[#1D4ED8] shrink-0" />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <dt className="sr-only">Email</dt>
                     <dd>
                       <a
@@ -236,22 +236,22 @@ export function ContactSection() {
               <p className="text-xs font-medium text-slate-500 mb-3">
                 Connect on social media
               </p>
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                 {PROFILE.socials.map((social) => (
                   <a
                     key={social.name}
                     href={social.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 inline-flex items-center justify-between gap-3 px-4 py-3 bg-white border border-slate-200 hover:border-[#1D4ED8] rounded-xl transition-colors group"
+                    className="min-w-0 inline-flex items-center justify-between gap-3 px-4 py-3 bg-white border border-slate-200 hover:border-[#1D4ED8] rounded-xl transition-colors group"
                   >
-                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <span className="inline-flex items-center gap-2.5 min-w-0 flex-1">
                       {social.name === 'Instagram' ? (
                         <Instagram size={18} className="text-[#0F172A] group-hover:text-[#1D4ED8] shrink-0" />
                       ) : (
                         <Facebook size={18} className="text-[#0F172A] group-hover:text-[#1D4ED8] shrink-0" />
                       )}
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-[#0F172A]">
                           {social.name}
                         </span>
@@ -358,7 +358,7 @@ export function ContactSection() {
                         }}
                         aria-invalid={Boolean(fieldErrors.name)}
                         aria-describedby={fieldErrors.name ? 'name-error' : undefined}
-                        className={`w-full px-3.5 py-2.5 text-sm text-[#0F172A] bg-[#F7F8FA] border rounded-lg transition-colors placeholder:text-slate-400 focus:bg-white focus:border-[#1D4ED8] focus:outline-none ${
+                        className={`w-full px-3.5 py-2.5 text-base sm:text-sm text-[#0F172A] bg-[#F7F8FA] border rounded-lg transition-colors placeholder:text-slate-400 focus:bg-white focus:border-[#1D4ED8] focus:outline-none ${
                           fieldErrors.name ? 'border-red-400' : 'border-slate-200'
                         }`}
                       />
@@ -393,7 +393,7 @@ export function ContactSection() {
                         }}
                         aria-invalid={Boolean(fieldErrors.email)}
                         aria-describedby={fieldErrors.email ? 'email-error' : undefined}
-                        className={`w-full px-3.5 py-2.5 text-sm text-[#0F172A] bg-[#F7F8FA] border rounded-lg transition-colors placeholder:text-slate-400 focus:bg-white focus:border-[#1D4ED8] focus:outline-none ${
+                        className={`w-full px-3.5 py-2.5 text-base sm:text-sm text-[#0F172A] bg-[#F7F8FA] border rounded-lg transition-colors placeholder:text-slate-400 focus:bg-white focus:border-[#1D4ED8] focus:outline-none ${
                           fieldErrors.email ? 'border-red-400' : 'border-slate-200'
                         }`}
                       />
@@ -417,7 +417,7 @@ export function ContactSection() {
                       name="subject"
                       value={form.subject}
                       onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                      className="w-full px-3.5 py-2.5 text-sm text-[#0F172A] bg-[#F7F8FA] border border-slate-200 rounded-lg focus:bg-white focus:border-[#1D4ED8] focus:outline-none transition-colors"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm text-[#0F172A] bg-[#F7F8FA] border border-slate-200 rounded-lg focus:bg-white focus:border-[#1D4ED8] focus:outline-none transition-colors"
                     >
                       {SUBJECT_OPTIONS.map((option) => (
                         <option key={option} value={option}>
@@ -455,7 +455,7 @@ export function ContactSection() {
                       }}
                       aria-invalid={Boolean(fieldErrors.message)}
                       aria-describedby={fieldErrors.message ? 'message-error' : undefined}
-                      className={`w-full px-3.5 py-2.5 text-sm text-[#0F172A] bg-[#F7F8FA] border rounded-lg transition-colors placeholder:text-slate-400 focus:bg-white focus:border-[#1D4ED8] focus:outline-none resize-y ${
+                      className={`w-full px-3.5 py-2.5 text-base sm:text-sm text-[#0F172A] bg-[#F7F8FA] border rounded-lg transition-colors placeholder:text-slate-400 focus:bg-white focus:border-[#1D4ED8] focus:outline-none resize-y ${
                         fieldErrors.message ? 'border-red-400' : 'border-slate-200'
                       }`}
                     />

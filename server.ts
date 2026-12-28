@@ -41,6 +41,16 @@ const ipHits = new Map<string, number[]>();
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
+  if (ipHits.size > 500) {
+    for (const [key, timestamps] of ipHits.entries()) {
+      const fresh = timestamps.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+      if (fresh.length === 0) {
+        ipHits.delete(key);
+      } else {
+        ipHits.set(key, fresh);
+      }
+    }
+  }
   const hits = (ipHits.get(ip) ?? []).filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
   if (hits.length >= RATE_LIMIT_MAX) {
     ipHits.set(ip, hits);
@@ -239,6 +249,11 @@ async function startServer() {
 `);
   });
 
+  // Explicit JSON 404 for unknown API endpoints
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ ok: false, error: 'Endpoint not found.' });
+  });
+
   if (IS_PROD) {
     const distDir = path.resolve(__dirname, 'dist');
     // Aggressive immutable caching for optimized media assets
@@ -250,6 +265,10 @@ async function startServer() {
       })
     );
     app.use(express.static(distDir, { maxAge: '1h' }));
+    // Return 404 for missing static assets instead of serving index.html
+    app.use('/assets', (_req, res) => {
+      res.status(404).send('Asset not found');
+    });
     app.get('*', (_req, res) => {
       res.sendFile(path.resolve(distDir, 'index.html'));
     });
