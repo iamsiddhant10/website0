@@ -123,9 +123,9 @@ interface EditorialPhotoProps {
 }
 
 /**
- * Renders an editorial photograph that transitions continuously from monochrome
- * to full color in real time as it scrolls through the viewport (on both mobile and desktop),
- * while also snapping to full color immediately on desktop pointer hover.
+ * Renders an editorial photograph in full color with continuous real-time scroll
+ * animation (progressive zoom and vibrancy swell) across the full viewport travel
+ * on both mobile and desktop devices.
  */
 export function EditorialPhoto({
   webpSrc,
@@ -137,43 +137,54 @@ export function EditorialPhoto({
 }: EditorialPhotoProps) {
   const ref = useRef<HTMLPictureElement>(null);
   const prefersReduced = useReducedMotion();
-  const [isHovered, setIsHovered] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ['start 96%', 'start 46%'],
+    offset: ['start end', 'end start'],
   });
 
-  const scrollFilter = useTransform(scrollYProgress, (progress) => {
-    const gray = Math.round((1 - progress) * 100);
-    const contrast = (1.06 - progress * 0.06).toFixed(3);
-    return `grayscale(${gray}%) contrast(${contrast})`;
-  });
+  const scrollFilter = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    [
+      'saturate(0.95) brightness(0.95)',
+      'saturate(1.14) brightness(1.04)',
+      'saturate(1.02) brightness(0.97)',
+    ]
+  );
 
-  const scrollScale = useTransform(scrollYProgress, [0, 1], [1, 1.025]);
-  const pictureSizeClass = className.includes('h-auto') ? 'block w-full' : 'block w-full h-full';
+  const scrollScale = useTransform(scrollYProgress, [0, 1], [1, 1.09]);
+  const isIntrinsicHeight = className.includes('h-auto');
+  const sizeClass = isIntrinsicHeight ? 'block w-full' : 'block w-full h-full';
 
   return (
-    <picture
-      ref={ref}
-      className={pictureSizeClass}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+    <div
+      className={`${sizeClass} ${
+        prefersReduced
+          ? ''
+          : 'transition-transform duration-500 ease-out group-hover:scale-[1.03]'
+      }`}
     >
-      <source srcSet={webpSrc} type="image/webp" />
-      <motion.img
-        src={originalSrc}
-        alt={alt}
-        loading={loading}
-        fetchPriority={fetchPriority}
-        decoding="async"
-        referrerPolicy="no-referrer"
-        style={{
-          filter: prefersReduced || isHovered ? 'grayscale(0%) contrast(1)' : scrollFilter,
-          scale: prefersReduced ? 1 : scrollScale,
-        }}
-        className={`${className} will-change-[filter,transform]`}
-      />
-    </picture>
+      <picture ref={ref} className={sizeClass}>
+        <source srcSet={webpSrc} type="image/webp" />
+        <motion.img
+          src={originalSrc}
+          alt={alt}
+          loading={loading}
+          fetchPriority={fetchPriority}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          style={
+            prefersReduced
+              ? { filter: 'saturate(1) brightness(1)' }
+              : {
+                  filter: scrollFilter,
+                  scale: scrollScale,
+                }
+          }
+          className={`${className} will-change-[filter,transform]`}
+        />
+      </picture>
+    </div>
   );
 }
