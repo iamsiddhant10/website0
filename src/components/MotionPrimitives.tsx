@@ -188,3 +188,38 @@ export function EditorialPhoto({
     </div>
   );
 }
+
+interface EditorialMarqueeProps {
+  items: string[];
+}
+
+/**
+ * Subtle editorial ticker divider separating major portfolio sections.
+ */
+export function EditorialMarquee({ items }: EditorialMarqueeProps) {
+  const prefersReduced = useReducedMotion();
+  const track = [...items, ...items, ...items, ...items];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="bg-[#000000] text-[#737373] border-y border-[#262626] overflow-hidden py-3.5 select-none"
+    >
+      <div
+        className={`flex items-center gap-8 whitespace-nowrap w-max ${
+          prefersReduced ? 'px-5 sm:px-8' : 'animate-editorial-marquee'
+        }`}
+      >
+        {track.map((item, idx) => (
+          <span
+            key={`${item}-${idx}`}
+            className="inline-flex items-center gap-8 text-[11px] font-medium uppercase tracking-[0.26em]"
+          >
+            <span>{item}</span>
+            <span className="w-1 h-1 bg-[#525252] rotate-45 inline-block" />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

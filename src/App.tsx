@@ -17,6 +17,7 @@ import { PortfolioSection } from './components/PortfolioSection';
 import { ContactSection } from './components/ContactSection';
 import {
   AnimatedCounter,
+  EditorialMarquee,
   EditorialPhoto,
   ImageMaskReveal,
   Reveal,
@@ -26,11 +27,38 @@ import { KEY_HIGHLIGHTS, PROFILE } from './content/portfolio';
 const FOOTER_LINKS = [
   { label: 'Home', href: '#home' },
   { label: 'About', href: '#about' },
-  { label: 'Skills', href: '#skills' },
+  { label: 'Capabilities', href: '#skills' },
   { label: 'Photography', href: '#photography' },
   { label: 'Work & CV', href: '#projects' },
   { label: 'Contact', href: '#contact' },
 ];
+
+const HERO_OVERVIEW_PILLARS = [
+  {
+    index: '01',
+    title: 'Graphic Design',
+    detail: 'Identity systems & layout craft',
+    href: '#projects',
+  },
+  {
+    index: '02',
+    title: 'Photography',
+    detail: '09 documentary frames from Nepal',
+    href: '#photography',
+  },
+  {
+    index: '03',
+    title: 'Football Goal',
+    detail: 'Operations, media & management',
+    href: '#about',
+  },
+  {
+    index: '04',
+    title: 'Capabilities',
+    detail: 'Design, AI prompting & languages',
+    href: '#skills',
+  },
+] as const;
 
 export default function App() {
   const prefersReduced = useReducedMotion();
@@ -62,88 +90,108 @@ export default function App() {
         <Header />
 
         <main>
-          {/* HERO — Pure Black, Oversized Editorial Typography, Animated Profession */}
+          {/* HERO — Architectural Split + 4-Column Interactive Overview Strip */}
           <section
             id="home"
             ref={heroRef}
-            className="relative min-h-[100dvh] bg-[#000000] text-[#FFFFFF] flex flex-col justify-between pt-24 sm:pt-28 pb-10 overflow-hidden"
+            className="relative min-h-[100dvh] bg-[#000000] text-[#FFFFFF] flex flex-col justify-between pt-20 sm:pt-24 pb-8 sm:pb-10 overflow-hidden"
           >
-            <div className="max-w-7xl mx-auto px-5 sm:px-8 w-full flex-1 flex items-center">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center w-full py-6 lg:py-8">
-                <div className="lg:col-span-7 flex flex-col items-start">
-                  {/* Animated Profession Ticker */}
-                  <div className="h-7 overflow-hidden mb-5 flex items-center gap-3">
-                    <span className="w-8 h-[1px] bg-[#FFFFFF]" aria-hidden="true" />
-                    <AnimatePresence mode="wait">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 w-full flex-1 flex flex-col justify-center">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch w-full py-6 lg:py-8">
+                <div className="lg:col-span-7 flex flex-col justify-between">
+                  <div>
+                    {/* Top Discipline Ticker + Location Metadata */}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-6">
+                      <span className="text-xs font-mono uppercase tracking-[0.22em] text-[#737373]">
+                        {PROFILE.location}
+                      </span>
+                      <span className="text-[#404040]" aria-hidden="true">
+                        ·
+                      </span>
+                      <div className="h-5 overflow-hidden flex items-center">
+                        <AnimatePresence mode="wait">
+                          <motion.span
+                            key={PROFILE.professions[roleIndex]}
+                            initial={prefersReduced ? false : { y: 14, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={prefersReduced ? { opacity: 0 } : { y: -14, opacity: 0 }}
+                            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                            className="font-heading text-xs font-semibold uppercase tracking-[0.22em] text-[#FFFFFF]"
+                          >
+                            {PROFILE.professions[roleIndex]}
+                          </motion.span>
+                        </AnimatePresence>
+                      </div>
+                    </div>
+
+                    {/* Oversized Editorial Headline */}
+                    <h1 className="font-heading font-extrabold uppercase text-[clamp(2.3rem,7.8vw,5.75rem)] leading-[0.92] tracking-[-0.04em] text-[#FFFFFF]">
                       <motion.span
-                        key={PROFILE.professions[roleIndex]}
-                        initial={prefersReduced ? false : { y: 18, opacity: 0 }}
+                        className="block"
+                        initial={prefersReduced ? false : { y: 28, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
-                        exit={prefersReduced ? { opacity: 0 } : { y: -18, opacity: 0 }}
-                        transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                        className="font-heading text-xs sm:text-[13px] font-medium uppercase tracking-[0.28em] text-[#D4D4D4]"
+                        transition={{ duration: 0.65, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
                       >
-                        {PROFILE.professions[roleIndex]}
+                        Siddhant
                       </motion.span>
-                    </AnimatePresence>
+                      <motion.span
+                        className="block text-[#D4D4D4]"
+                        initial={prefersReduced ? false : { y: 28, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={{ duration: 0.65, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        Chaudhary
+                      </motion.span>
+                    </h1>
+
+                    <motion.p
+                      initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.55, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      className="mt-5 font-heading text-base sm:text-lg font-medium uppercase tracking-[0.14em] text-[#E5E5E5]"
+                    >
+                      {PROFILE.heroHeadlineLine1} {PROFILE.heroHeadlineLine2}
+                    </motion.p>
+
+                    <motion.p
+                      initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.55, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                      className="mt-4 text-sm sm:text-[15px] text-[#A3A3A3] max-w-xl leading-relaxed"
+                    >
+                      {PROFILE.heroIntro}
+                    </motion.p>
                   </div>
 
-                  {/* Oversized Hero Title */}
-                  <h1 className="font-heading font-bold uppercase text-[clamp(2.15rem,8.4vw,6rem)] leading-[0.94] tracking-[-0.04em] text-[#FFFFFF]">
-                    <motion.span
-                      className="block"
-                      initial={prefersReduced ? false : { y: 32, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      transition={{ duration: 0.72, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                    >
-                      Siddhant
-                    </motion.span>
-                    <motion.span
-                      className="block text-[#FFFFFF]/88"
-                      initial={prefersReduced ? false : { y: 32, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      transition={{ duration: 0.72, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                    >
-                      Chaudhary
-                    </motion.span>
-                  </h1>
-
-                  <motion.p
-                    initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.65, delay: 0.26, ease: [0.16, 1, 0.3, 1] }}
-                    className="mt-5 sm:mt-6 text-sm sm:text-base text-[#A3A3A3] max-w-xl leading-relaxed"
-                  >
-                    {PROFILE.heroIntro}
-                  </motion.p>
-
-                  {/* Minimal Monochrome CTAs */}
+                  {/* Action Controls */}
                   <motion.div
-                    initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                    initial={prefersReduced ? false : { opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.65, delay: 0.34, ease: [0.16, 1, 0.3, 1] }}
-                    className="mt-8 sm:mt-9 w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4"
+                    transition={{ duration: 0.55, delay: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                    className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4"
                   >
                     <a
                       href="#photography"
-                      className="inline-flex items-center justify-center gap-2 bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#000000] text-xs font-bold uppercase tracking-[0.18em] px-7 py-4 transition-colors"
+                      className="inline-flex items-center justify-center gap-2 bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#000000] text-xs font-bold uppercase tracking-[0.18em] px-7 py-4 transition-colors whitespace-nowrap shrink-0"
                     >
-                      View Gallery
+                      Explore Gallery
                       <ArrowUpRight size={15} />
                     </a>
                     <a
-                      href="#contact"
-                      className="inline-flex items-center justify-center gap-2 border border-[#FFFFFF]/40 hover:border-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] text-[#FFFFFF] text-xs font-medium uppercase tracking-[0.18em] px-7 py-4 transition-colors"
+                      href={PROFILE.cvPdfPath}
+                      download="Siddhant_Chaudhary_CV.pdf"
+                      className="inline-flex items-center justify-center gap-2 border border-[#FFFFFF]/35 hover:border-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.18em] px-7 py-4 transition-colors whitespace-nowrap shrink-0"
                     >
-                      Get in Touch
+                      <Download size={14} />
+                      Download CV
                     </a>
                   </motion.div>
                 </div>
 
-                {/* Masked Parallax Monochrome Portrait */}
+                {/* Matching-Height Architectural Portrait Frame */}
                 <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                  <ImageMaskReveal className="w-full max-w-[390px] sm:max-w-[430px]">
-                    <div className="relative aspect-[4/5] w-full overflow-hidden border border-[#262626] bg-[#171717] group">
+                  <ImageMaskReveal className="w-full max-w-[420px] lg:max-w-none h-full">
+                    <div className="relative aspect-[4/5] lg:aspect-auto lg:h-full lg:min-h-[460px] w-full overflow-hidden border border-[#262626] bg-[#171717] group">
                       <motion.div
                         style={{ y: prefersReduced ? 0 : portraitY }}
                         className="absolute inset-[-5%] w-[110%] h-[110%]"
@@ -159,23 +207,52 @@ export default function App() {
                       </motion.div>
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000000]/65 via-transparent to-transparent"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000000]/80 via-[#000000]/20 to-transparent"
                       />
-                      <div className="absolute inset-x-0 bottom-0 p-5 flex items-center justify-between text-[11px] uppercase tracking-[0.24em] text-[#FFFFFF]">
-                        <span>{PROFILE.location}</span>
+                      <div className="absolute inset-x-0 bottom-0 p-5 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.22em] text-[#FFFFFF]">
+                        <span>Portrait · Kathmandu</span>
                         <span className="tabular-nums">2026</span>
                       </div>
                     </div>
                   </ImageMaskReveal>
                 </div>
               </div>
+
+              {/* Full-Width 4-Column Portfolio Overview Strip */}
+              <div className="mt-4 lg:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#262626] divide-y sm:divide-y-0 sm:divide-x divide-[#262626] bg-[#0A0A0A]">
+                {HERO_OVERVIEW_PILLARS.map((pillar) => (
+                  <a
+                    key={pillar.index}
+                    href={pillar.href}
+                    className="group p-5 sm:p-6 flex flex-col justify-between gap-4 hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors duration-200"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[11px] tracking-[0.2em] text-[#737373] group-hover:text-[#525252] tabular-nums">
+                        {pillar.index}
+                      </span>
+                      <ArrowUpRight
+                        size={15}
+                        className="text-[#737373] group-hover:text-[#000000] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
+                      />
+                    </div>
+                    <div>
+                      <p className="font-heading font-bold uppercase text-sm tracking-[0.04em]">
+                        {pillar.title}
+                      </p>
+                      <p className="mt-1 text-xs text-[#A3A3A3] group-hover:text-[#525252] transition-colors">
+                        {pillar.detail}
+                      </p>
+                    </div>
+                  </a>
+                ))}
+              </div>
             </div>
 
-            {/* Bottom Scroll Cue */}
-            <div className="max-w-7xl mx-auto px-5 sm:px-8 w-full flex items-center justify-between pt-5 border-t border-[#262626]">
+            {/* Subtle Scroll Anchor */}
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 w-full flex items-center justify-between pt-6 mt-4">
               <a
                 href="#about"
-                className="inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.26em] text-[#A3A3A3] hover:text-[#FFFFFF] transition-colors"
+                className="inline-flex items-center gap-2.5 text-[11px] font-mono uppercase tracking-[0.22em] text-[#A3A3A3] hover:text-[#FFFFFF] transition-colors"
               >
                 <motion.span
                   animate={prefersReduced ? undefined : { y: [0, 4, 0] }}
@@ -186,11 +263,21 @@ export default function App() {
                 </motion.span>
                 Scroll to Explore
               </a>
-              <span className="text-[11px] uppercase tracking-[0.24em] text-[#737373] hidden sm:inline">
-                Monochrome Edition · Kathmandu
+              <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#737373] hidden sm:inline">
+                Monochrome Edition · Nepal
               </span>
             </div>
           </section>
+
+          <EditorialMarquee
+            items={[
+              'Graphic Design',
+              'Documentary Photography',
+              'Visual Storytelling',
+              'Football Operations',
+              'Kathmandu, Nepal',
+            ]}
+          />
 
           {/* ABOUT — High-Contrast Pure White Editorial Spread */}
           <section
@@ -225,7 +312,7 @@ export default function App() {
                 {/* Bold Editorial Bio & Verified Metrics */}
                 <div className="lg:col-span-7 flex flex-col gap-7 sm:gap-8">
                   <Reveal>
-                    <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#525252] mb-3">
+                    <p className="text-xs font-mono uppercase tracking-[0.26em] text-[#525252] mb-3">
                       01 — Biography
                     </p>
                     <h2

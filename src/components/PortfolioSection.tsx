@@ -82,7 +82,7 @@ export function PortfolioSection() {
         <Reveal>
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-8 sm:pb-10 border-b border-[#000000]">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#525252] mb-3">
+              <p className="text-xs font-mono uppercase tracking-[0.26em] text-[#525252] mb-3">
                 04 — Projects &amp; Experience
               </p>
               <h2
@@ -279,7 +279,7 @@ export function PortfolioSection() {
           <Reveal>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#525252] mb-2">
+                <p className="text-xs font-mono uppercase tracking-[0.26em] text-[#525252] mb-2">
                   Curriculum Vitae
                 </p>
                 <h3 className="font-heading font-bold uppercase text-3xl sm:text-4xl tracking-[-0.03em] text-[#000000]">

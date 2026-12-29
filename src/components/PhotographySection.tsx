@@ -120,7 +120,7 @@ export function PhotographySection() {
         <Reveal>
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-8 sm:pb-10 border-b border-[#262626]">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#A3A3A3] mb-3">
+              <p className="text-xs font-mono uppercase tracking-[0.26em] text-[#A3A3A3] mb-3">
                 03 — Cinematic Gallery
               </p>
               <h2
@@ -131,8 +131,8 @@ export function PhotographySection() {
               </h2>
             </div>
             <p className="text-sm sm:text-[15px] text-[#A3A3A3] max-w-md leading-relaxed">
-              Nine original frames from Nepal — presented in monochrome contrast that blooms into
-              full natural color on hover and inside the fullscreen viewer.
+              Nine original frames from Nepal — presented in full natural color with real-time
+              scroll depth and an unobstructed fullscreen viewer.
             </p>
           </div>
         </Reveal>

@@ -3,6 +3,13 @@ import { ArrowUpRight, Check, Copy, Mail, MapPin, Phone, Send } from 'lucide-rea
 import { PROFILE } from '../content/portfolio';
 import { Reveal } from './MotionPrimitives';
 
+const QUICK_TOPICS = [
+  'Photography Commission',
+  'Graphic Design',
+  'Football Operations',
+  'General Inquiry',
+] as const;
+
 export function ContactSection() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -91,12 +98,12 @@ export function ContactSection() {
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <Reveal>
           <div className="pb-10 sm:pb-16 border-b border-[#262626]">
-            <p className="text-xs font-medium uppercase tracking-[0.28em] text-[#A3A3A3] mb-4">
+            <p className="text-xs font-mono uppercase tracking-[0.26em] text-[#A3A3A3] mb-4">
               05 — Inquiries
             </p>
             <h2
               id="contact-heading"
-              className="font-heading font-bold uppercase text-[clamp(2.15rem,8.5vw,5.5rem)] leading-[0.95] tracking-[-0.035em] text-[#FFFFFF] text-balance"
+              className="font-heading font-extrabold uppercase text-[clamp(2.15rem,8.5vw,5.5rem)] leading-[0.94] tracking-[-0.035em] text-[#FFFFFF] text-balance"
             >
               Let&apos;s Work Together.
             </h2>
@@ -116,7 +123,7 @@ export function ContactSection() {
                 <div className="flex items-start gap-3 min-w-0">
                   <Mail size={16} className="text-[#FFFFFF] mt-0.5 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-[11px] uppercase tracking-[0.22em] text-[#737373] mb-1">
+                    <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#737373] mb-1">
                       Direct Email
                     </p>
                     <a
@@ -150,7 +157,7 @@ export function ContactSection() {
               <div className="flex items-start gap-3 pb-5 border-b border-[#262626]">
                 <Phone size={16} className="text-[#FFFFFF] mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.22em] text-[#737373] mb-1">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#737373] mb-1">
                     Telephone
                   </p>
                   <a
@@ -165,7 +172,7 @@ export function ContactSection() {
               <div className="flex items-start gap-3 pb-5 border-b border-[#262626]">
                 <MapPin size={16} className="text-[#FFFFFF] mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.22em] text-[#737373] mb-1">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#737373] mb-1">
                     Base
                   </p>
                   <p className="text-[#FFFFFF]">{PROFILE.location}</p>
@@ -174,7 +181,7 @@ export function ContactSection() {
             </div>
 
             <div>
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#737373] mb-4">
+              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#737373] mb-4">
                 Social Channels
               </p>
               <div className="flex flex-wrap gap-3">
@@ -199,7 +206,7 @@ export function ContactSection() {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="bg-[#171717] border border-[#262626] p-6 sm:p-10 space-y-6"
+              className="bg-[#0F0F0F] border border-[#262626] p-6 sm:p-10 space-y-6"
             >
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="contact-website">Website</label>
@@ -218,7 +225,7 @@ export function ContactSection() {
                 <div>
                   <label
                     htmlFor="contact-name"
-                    className="block text-[11px] uppercase tracking-[0.22em] text-[#A3A3A3] mb-2"
+                    className="block text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] mb-2"
                   >
                     Name *
                   </label>
@@ -238,7 +245,7 @@ export function ContactSection() {
                 <div>
                   <label
                     htmlFor="contact-email"
-                    className="block text-[11px] uppercase tracking-[0.22em] text-[#A3A3A3] mb-2"
+                    className="block text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] mb-2"
                   >
                     Email *
                   </label>
@@ -256,12 +263,33 @@ export function ContactSection() {
               </div>
 
               <div>
-                <label
-                  htmlFor="contact-subject"
-                  className="block text-[11px] uppercase tracking-[0.22em] text-[#A3A3A3] mb-2"
-                >
-                  Subject
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <label
+                    htmlFor="contact-subject"
+                    className="block text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3]"
+                  >
+                    Subject
+                  </label>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick topics">
+                    {QUICK_TOPICS.map((topic) => {
+                      const active = subject === topic;
+                      return (
+                        <button
+                          key={topic}
+                          type="button"
+                          onClick={() => setSubject(topic)}
+                          className={`px-2.5 py-1 text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'bg-[#FFFFFF] text-[#000000] border-[#FFFFFF]'
+                              : 'bg-[#000000] text-[#A3A3A3] border-[#333333] hover:border-[#FFFFFF] hover:text-[#FFFFFF]'
+                          }`}
+                        >
+                          {topic}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <input
                   id="contact-subject"
                   type="text"
