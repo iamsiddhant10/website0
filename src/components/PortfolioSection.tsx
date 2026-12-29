@@ -225,13 +225,13 @@ export function PortfolioSection() {
                             </div>
                           </div>
                         ) : (
-                          <div className="relative w-full overflow-hidden bg-[#171717] border-b border-[#E5E5E5] aspect-[16/10]">
+                          <div className="relative w-full h-[260px] sm:h-[340px] overflow-hidden bg-[#0A0A0A] border-b border-[#E5E5E5] p-3 sm:p-5 flex items-center justify-center">
                             <EditorialPhoto
                               webpSrc={project.webpSrc ?? ''}
                               originalSrc={project.originalSrc ?? ''}
                               alt={project.alt}
                               loading="lazy"
-                              className="w-full h-full object-cover object-center"
+                              className="w-full h-full object-contain"
                             />
                           </div>
                         )}

@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AnimatePresence,
   motion,
   MotionConfig,
-  useScroll,
-  useTransform,
   useReducedMotion,
 } from 'framer-motion';
 import { ArrowDown, ArrowUp, ArrowUpRight, Download } from 'lucide-react';
@@ -64,13 +62,6 @@ export default function App() {
   const prefersReduced = useReducedMotion();
   const [roleIndex, setRoleIndex] = useState(0);
 
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress: heroScroll } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const portraitY = useTransform(heroScroll, [0, 1], ['0%', '10%']);
-
   useEffect(() => {
     if (prefersReduced) return;
     const timer = window.setInterval(() => {
@@ -93,7 +84,6 @@ export default function App() {
           {/* HERO — Architectural Split + 4-Column Interactive Overview Strip */}
           <section
             id="home"
-            ref={heroRef}
             className="relative min-h-[100dvh] bg-[#000000] text-[#FFFFFF] flex flex-col justify-between pt-20 sm:pt-24 pb-8 sm:pb-10 overflow-hidden"
           >
             <div className="max-w-7xl mx-auto px-5 sm:px-8 w-full flex-1 flex flex-col justify-center">
@@ -188,28 +178,23 @@ export default function App() {
                   </motion.div>
                 </div>
 
-                {/* Matching-Height Architectural Portrait Frame */}
-                <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                  <ImageMaskReveal className="w-full max-w-[420px] lg:max-w-none h-full">
-                    <div className="relative aspect-[4/5] lg:aspect-auto lg:h-full lg:min-h-[460px] w-full overflow-hidden border border-[#262626] bg-[#171717] group">
-                      <motion.div
-                        style={{ y: prefersReduced ? 0 : portraitY }}
-                        className="absolute inset-[-5%] w-[110%] h-[110%]"
-                      >
-                        <EditorialPhoto
-                          webpSrc={PROFILE.portrait.lgWebp}
-                          originalSrc={PROFILE.portrait.original}
-                          alt={PROFILE.portrait.alt}
-                          loading="eager"
-                          fetchPriority="high"
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </motion.div>
+                {/* Full-Ratio Architectural Portrait Frame */}
+                <div className="lg:col-span-5 flex justify-center lg:justify-end items-center">
+                  <ImageMaskReveal className="w-full max-w-[320px] sm:max-w-[350px] xl:max-w-[370px]">
+                    <div className="relative w-full overflow-hidden border border-[#262626] bg-[#171717] group">
+                      <EditorialPhoto
+                        webpSrc={PROFILE.portrait.lgWebp}
+                        originalSrc={PROFILE.portrait.original}
+                        alt={PROFILE.portrait.alt}
+                        loading="eager"
+                        fetchPriority="high"
+                        className="w-full h-auto block"
+                      />
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000000]/80 via-[#000000]/20 to-transparent"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#000000]/85 via-[#000000]/35 to-transparent"
                       />
-                      <div className="absolute inset-x-0 bottom-0 p-5 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.22em] text-[#FFFFFF]">
+                      <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.22em] text-[#FFFFFF]">
                         <span>Portrait · Kathmandu</span>
                         <span className="tabular-nums">2026</span>
                       </div>
@@ -287,22 +272,22 @@ export default function App() {
           >
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-                {/* Editorial Portrait & Monogram */}
+                {/* Editorial Portrait & Monogram (Full Natural Ratio) */}
                 <div className="lg:col-span-5 flex flex-col gap-6">
                   <ImageMaskReveal>
-                    <div className="aspect-square w-full sm:max-w-[420px] overflow-hidden border border-[#000000] bg-[#F5F5F5] group">
+                    <div className="w-full sm:max-w-[380px] overflow-hidden border border-[#000000] bg-[#F5F5F5] group">
                       <EditorialPhoto
-                        webpSrc={PROFILE.portrait.dpWebp}
+                        webpSrc={PROFILE.portrait.lgWebp}
                         originalSrc={PROFILE.portrait.original}
                         alt={PROFILE.portrait.alt}
                         loading="lazy"
-                        className="w-full h-full object-cover object-center"
+                        className="w-full h-auto block"
                       />
                     </div>
                   </ImageMaskReveal>
 
                   <Reveal>
-                    <div className="flex items-center justify-between gap-4 sm:max-w-[420px] pt-4 border-t border-[#000000]">
+                    <div className="flex items-center justify-between gap-4 sm:max-w-[380px] pt-4 border-t border-[#000000]">
                       <MonogramLogo variant="editorial" className="text-[#000000]" />
                       <MonogramLogo variant="compact" className="text-[#000000]" />
                     </div>

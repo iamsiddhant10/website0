@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   motion,
   AnimatePresence,
-  useScroll,
-  useTransform,
   useReducedMotion,
   type PanInfo,
 } from 'framer-motion';
@@ -20,13 +18,6 @@ export function PhotographySection() {
   const [activeCategory, setActiveCategory] = useState<PhotoCategory>('all');
   const [lightboxId, setLightboxId] = useState<string | null>(null);
   const prefersReduced = useReducedMotion();
-
-  const featureRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: featureRef,
-    offset: ['start end', 'end start'],
-  });
-  const featureY = useTransform(scrollYProgress, [0, 1], ['-5%', '5%']);
 
   const featuredPhoto = useMemo(
     () => GALLERY_PHOTOS.find((p) => p.featured) ?? GALLERY_PHOTOS[0],
@@ -138,45 +129,39 @@ export function PhotographySection() {
         </Reveal>
       </div>
 
-      {/* Edge-to-Edge Featured Panoramic Frame */}
-      <div ref={featureRef} className="mt-10 sm:mt-12 w-full">
+      {/* Full-Ratio Featured Monograph Frame */}
+      <div className="mt-10 sm:mt-12 max-w-7xl mx-auto px-5 sm:px-8">
         <ImageMaskReveal>
-          <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9] overflow-hidden bg-[#171717] border-y border-[#262626] group">
+          <div className="relative w-full overflow-hidden bg-[#171717] border border-[#262626] group">
             <button
               type="button"
               onClick={() => openPhoto(featuredPhoto.id)}
-              className="w-full h-full relative block text-left cursor-pointer"
+              className="w-full relative block text-left cursor-pointer"
               aria-label={`View featured photograph: ${featuredPhoto.title}`}
             >
-              <motion.div
-                style={{ y: prefersReduced ? 0 : featureY }}
-                className="absolute inset-[-7%] w-[114%] h-[114%]"
-              >
-                <EditorialPhoto
-                  webpSrc={featuredPhoto.lightboxWebpSrc}
-                  originalSrc={featuredPhoto.originalSrc}
-                  alt={featuredPhoto.alt}
-                  loading="lazy"
-                  zoomScale="group-hover:scale-[1.02]"
-                  className="w-full h-full object-cover object-center"
-                />
-              </motion.div>
+              <EditorialPhoto
+                webpSrc={featuredPhoto.lightboxWebpSrc}
+                originalSrc={featuredPhoto.originalSrc}
+                alt={featuredPhoto.alt}
+                loading="lazy"
+                className="w-full h-auto block"
+              />
 
               <div
-                className="absolute inset-0 bg-gradient-to-t from-[#000000]/85 via-[#000000]/15 to-transparent pointer-events-none"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-36 sm:h-44 bg-gradient-to-t from-[#000000]/90 via-[#000000]/40 to-transparent"
                 aria-hidden="true"
               />
 
-              <div className="absolute inset-x-0 bottom-0 max-w-7xl mx-auto px-5 sm:px-8 pb-6 sm:pb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="absolute inset-x-0 bottom-0 px-5 sm:px-8 pb-5 sm:pb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.28em] text-[#D4D4D4] mb-1.5">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-[#D4D4D4] mb-1.5">
                     Featured Monograph · {featuredPhoto.location}
                   </p>
-                  <h3 className="font-heading font-bold uppercase text-2xl sm:text-4xl tracking-[-0.02em] text-[#FFFFFF]">
+                  <h3 className="font-heading font-bold uppercase text-xl sm:text-3xl tracking-[-0.02em] text-[#FFFFFF]">
                     {featuredPhoto.title}
                   </h3>
                 </div>
-                <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#FFFFFF] border border-[#FFFFFF]/40 px-4 py-2 group-hover:bg-[#FFFFFF] group-hover:text-[#000000] transition-colors shrink-0 w-fit">
+                <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#FFFFFF] border border-[#FFFFFF]/40 bg-[#000000]/50 px-4 py-2 group-hover:bg-[#FFFFFF] group-hover:text-[#000000] transition-colors shrink-0 w-fit">
                   Open Fullscreen
                   <ArrowUpRight size={14} />
                 </span>

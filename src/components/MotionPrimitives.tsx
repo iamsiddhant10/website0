@@ -153,7 +153,7 @@ export function EditorialPhoto({
     ]
   );
 
-  const scrollScale = useTransform(scrollYProgress, [0, 1], [1, 1.09]);
+  const scrollScale = useTransform(scrollYProgress, [0, 1], [0.985, 1.02]);
   const isIntrinsicHeight = className.includes('h-auto');
   const sizeClass = isIntrinsicHeight ? 'block w-full' : 'block w-full h-full';
 
@@ -162,7 +162,7 @@ export function EditorialPhoto({
       className={`${sizeClass} ${
         prefersReduced
           ? ''
-          : 'transition-transform duration-500 ease-out group-hover:scale-[1.03]'
+          : 'transition-transform duration-500 ease-out group-hover:scale-[1.02]'
       }`}
     >
       <picture ref={ref} className={sizeClass}>
