@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowUpRight, Check, Copy, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Inbox, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { PROFILE } from '../content/portfolio';
 import { Reveal } from './MotionPrimitives';
+import { OwnerInboxModal } from './OwnerInboxModal';
 
 const QUICK_TOPICS = [
   'Photography Commission',
@@ -9,6 +10,35 @@ const QUICK_TOPICS = [
   'Football Operations',
   'General Inquiry',
 ] as const;
+
+interface SubmittedReceipt {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  emailed: boolean;
+}
+
+function buildMailtoHref(
+  name: string,
+  email: string,
+  subject: string,
+  message: string
+): string {
+  const cleanSub = subject.trim() || 'Portfolio Inquiry';
+  const bodyLines = [
+    message.trim(),
+    '',
+    '---',
+    `From: ${name.trim() || 'Visitor'}`,
+    email.trim() ? `Reply-To: ${email.trim()}` : '',
+  ].filter(Boolean);
+
+  return `mailto:${encodeURIComponent(PROFILE.email)}?subject=${encodeURIComponent(
+    `[Portfolio] ${cleanSub}`
+  )}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+}
 
 export function ContactSection() {
   const [name, setName] = useState('');
@@ -18,8 +48,10 @@ export function ContactSection() {
   const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [fallbackMailtoHref, setFallbackMailtoHref] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
 
   const handleCopyEmail = async () => {
     try {
@@ -34,10 +66,12 @@ export function ContactSection() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    setSubmittedRef(null);
+    setFallbackMailtoHref(null);
+    setReceipt(null);
 
     const cleanName = name.trim();
     const cleanEmail = email.trim();
+    const cleanSubject = subject.trim();
     const cleanMessage = message.trim();
 
     if (cleanName.length < 2) {
@@ -61,29 +95,42 @@ export function ContactSection() {
         body: JSON.stringify({
           name: cleanName,
           email: cleanEmail,
-          subject: subject.trim(),
+          subject: cleanSubject,
           message: cleanMessage,
           website,
         }),
       });
 
       const data = (await response.json().catch(() => null)) as
-        | { ok?: boolean; id?: string; error?: string }
+        | { ok?: boolean; id?: string; emailed?: boolean; error?: string }
         | null;
 
       if (!response.ok || !data?.ok) {
-        setError(data?.error || 'Could not send your message. Please email directly below.');
+        if (response.status === 404 || response.status === 405 || response.status >= 500) {
+          setFallbackMailtoHref(
+            buildMailtoHref(cleanName, cleanEmail, cleanSubject, cleanMessage)
+          );
+        }
+        setError(data?.error || 'Could not deliver via server. You can send directly below.');
         return;
       }
 
-      setSubmittedRef(data.id ?? 'sent');
+      setReceipt({
+        id: data.id ?? 'SC-SENT',
+        name: cleanName,
+        email: cleanEmail,
+        subject: cleanSubject || 'General Inquiry',
+        message: cleanMessage,
+        emailed: Boolean(data.emailed),
+      });
       setName('');
       setEmail('');
       setSubject('');
       setMessage('');
       setWebsite('');
     } catch {
-      setError('Unable to reach the contact server. Please email directly using the address shown.');
+      setFallbackMailtoHref(buildMailtoHref(cleanName, cleanEmail, cleanSubject, cleanMessage));
+      setError('Contact server could not be reached. Send your draft directly via email below.');
     } finally {
       setSubmitting(false);
     }
@@ -97,16 +144,27 @@ export function ContactSection() {
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <Reveal>
-          <div className="pb-10 sm:pb-16 border-b border-[#262626]">
-            <p className="text-xs font-mono uppercase tracking-[0.26em] text-[#A3A3A3] mb-4">
-              05 — Inquiries
-            </p>
-            <h2
-              id="contact-heading"
-              className="font-heading font-extrabold uppercase text-[clamp(2.15rem,8.5vw,5.5rem)] leading-[0.94] tracking-[-0.035em] text-[#FFFFFF] text-balance"
+          <div className="pb-10 sm:pb-16 border-b border-[#262626] flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div>
+              <p className="text-xs font-mono uppercase tracking-[0.26em] text-[#A3A3A3] mb-4">
+                05 — Inquiries
+              </p>
+              <h2
+                id="contact-heading"
+                className="font-heading font-extrabold uppercase text-[clamp(2.15rem,8.5vw,5.5rem)] leading-[0.94] tracking-[-0.035em] text-[#FFFFFF] text-balance"
+              >
+                Let&apos;s Work Together.
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setInboxOpen(true)}
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] text-xs font-semibold uppercase tracking-[0.16em] text-[#A3A3A3] hover:text-[#000000] hover:bg-[#FFFFFF] border border-[#333333] hover:border-[#FFFFFF] px-4 py-2.5 transition-colors cursor-pointer shrink-0 w-fit"
             >
-              Let&apos;s Work Together.
-            </h2>
+              <Inbox size={14} />
+              Owner Inbox
+            </button>
           </div>
         </Reveal>
 
@@ -304,7 +362,7 @@ export function ContactSection() {
               <div>
                 <label
                   htmlFor="contact-message"
-                  className="block text-[11px] uppercase tracking-[0.22em] text-[#A3A3A3] mb-2"
+                  className="block text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] mb-2"
                 >
                   Message *
                 </label>
@@ -322,27 +380,65 @@ export function ContactSection() {
               </div>
 
               {error && (
-                <p
+                <div
                   role="alert"
-                  className="text-sm text-[#FFFFFF] border border-[#FFFFFF] bg-[#000000] px-4 py-3"
+                  className="text-sm text-[#FFFFFF] border border-[#FFFFFF] bg-[#000000] px-4 py-3.5 space-y-3"
                 >
-                  {error}
-                </p>
+                  <p>{error}</p>
+                  {fallbackMailtoHref && (
+                    <a
+                      href={fallbackMailtoHref}
+                      className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] bg-[#FFFFFF] text-[#000000] hover:bg-[#E5E5E5] px-4 py-2.5 transition-colors"
+                    >
+                      <Mail size={13} />
+                      Open Pre-Filled Email App
+                    </a>
+                  )}
+                </div>
               )}
 
-              {submittedRef && (
+              {receipt && (
                 <div
                   role="status"
-                  className="text-sm text-[#000000] bg-[#FFFFFF] px-4 py-3 flex items-center justify-between gap-4 font-medium"
+                  className="text-sm text-[#000000] bg-[#FFFFFF] p-4 sm:p-5 space-y-3"
                 >
-                  <span>Thank you — your inquiry has been saved.</span>
-                  <Check size={16} className="shrink-0" />
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="font-heading font-bold uppercase text-xs tracking-[0.16em]">
+                        Message Received · {receipt.id}
+                      </p>
+                      <p className="text-sm text-[#171717] mt-1">
+                        {receipt.emailed
+                          ? 'Your inquiry was delivered to Siddhant’s inbox and email.'
+                          : 'Your inquiry has been saved to Siddhant’s Owner Inbox.'}
+                      </p>
+                    </div>
+                    <Check size={18} className="shrink-0 mt-0.5" />
+                  </div>
+
+                  <div className="pt-2 border-t border-[#E5E5E5] flex flex-wrap items-center gap-3">
+                    <a
+                      href={buildMailtoHref(
+                        receipt.name,
+                        receipt.email,
+                        receipt.subject,
+                        receipt.message
+                      )}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] bg-[#000000] text-[#FFFFFF] hover:bg-[#171717] px-3.5 py-2 transition-colors"
+                    >
+                      <Mail size={13} />
+                      Also Send via Email App
+                    </a>
+                    <span className="text-xs text-[#525252]">
+                      Replies will be sent to {receipt.email}
+                    </span>
+                  </div>
                 </div>
               )}
 
               <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="text-xs text-[#737373]">
-                  Direct responses sent to your provided email.
+                  Saved directly to the Owner Inbox &amp; ready for email reply.
                 </p>
                 <button
                   type="submit"
@@ -357,6 +453,8 @@ export function ContactSection() {
           </Reveal>
         </div>
       </div>
+
+      <OwnerInboxModal open={inboxOpen} onClose={() => setInboxOpen(false)} />
     </section>
   );
 }

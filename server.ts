@@ -16,6 +16,9 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 // Data directory confined strictly within workspace root
 const DATA_DIR = path.resolve(__dirname, 'data');
 const MESSAGES_FILE = path.resolve(DATA_DIR, 'contact_messages.json');
+const AUTH_FILE = path.resolve(DATA_DIR, 'admin_auth.json');
+
+type MessageStatus = 'unread' | 'read' | 'replied';
 
 interface ContactMessageRecord {
   id: string;
@@ -23,35 +26,48 @@ interface ContactMessageRecord {
   email: string;
   subject: string;
   message: string;
+  status: MessageStatus;
+  emailed: boolean;
   receivedAt: string;
 }
 
+interface AdminAuthRecord {
+  passcodeHash: string;
+  claimedAt: string;
+}
+
 const DEFAULT_SUBJECT = 'General Inquiry';
+const DEFAULT_RECIPIENT_EMAIL = 'siddhantschaudhary10@gmail.com';
+const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+const SESSION_SECRET =
+  process.env.INBOX_SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
 
-// Lightweight in-memory IP rate limiter (5 requests per 15 minutes)
+// Lightweight in-memory IP rate limiters
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-const RATE_LIMIT_MAX = 5;
-const ipHits = new Map<string, number[]>();
+const CONTACT_RATE_LIMIT_MAX = 5;
+const AUTH_RATE_LIMIT_MAX = 8;
+const contactIpHits = new Map<string, number[]>();
+const authIpHits = new Map<string, number[]>();
 
-function isRateLimited(ip: string): boolean {
+function isRateLimited(store: Map<string, number[]>, ip: string, maxHits: number): boolean {
   const now = Date.now();
-  if (ipHits.size > 500) {
-    for (const [key, timestamps] of ipHits.entries()) {
+  if (store.size > 500) {
+    for (const [key, timestamps] of store.entries()) {
       const fresh = timestamps.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
       if (fresh.length === 0) {
-        ipHits.delete(key);
+        store.delete(key);
       } else {
-        ipHits.set(key, fresh);
+        store.set(key, fresh);
       }
     }
   }
-  const hits = (ipHits.get(ip) ?? []).filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
-  if (hits.length >= RATE_LIMIT_MAX) {
-    ipHits.set(ip, hits);
+  const hits = (store.get(ip) ?? []).filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+  if (hits.length >= maxHits) {
+    store.set(ip, hits);
     return true;
   }
   hits.push(now);
-  ipHits.set(ip, hits);
+  store.set(ip, hits);
   return false;
 }
 
@@ -69,46 +85,211 @@ function isValidEmail(email: string): boolean {
   return email.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
+function normalizeMessage(raw: unknown): ContactMessageRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.id !== 'string' || typeof obj.name !== 'string' || typeof obj.email !== 'string') {
+    return null;
+  }
+  const status: MessageStatus =
+    obj.status === 'read' || obj.status === 'replied' ? obj.status : 'unread';
+  return {
+    id: obj.id,
+    name: obj.name,
+    email: obj.email,
+    subject: typeof obj.subject === 'string' && obj.subject ? obj.subject : DEFAULT_SUBJECT,
+    message: typeof obj.message === 'string' ? obj.message : '',
+    status,
+    emailed: Boolean(obj.emailed),
+    receivedAt: typeof obj.receivedAt === 'string' ? obj.receivedAt : new Date().toISOString(),
+  };
+}
+
 let writeQueue: Promise<void> = Promise.resolve();
+let authQueue: Promise<void> = Promise.resolve();
+
+async function readMessagesUnsafe(): Promise<ContactMessageRecord[]> {
+  if (!MESSAGES_FILE.startsWith(DATA_DIR + path.sep)) {
+    throw new Error('Invalid storage path.');
+  }
+  try {
+    const raw = await fs.promises.readFile(MESSAGES_FILE, 'utf-8');
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(normalizeMessage).filter((m): m is ContactMessageRecord => m !== null);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') return [];
+    throw err;
+  }
+}
+
+async function writeMessagesUnsafe(records: ContactMessageRecord[]): Promise<void> {
+  if (!MESSAGES_FILE.startsWith(DATA_DIR + path.sep)) {
+    throw new Error('Invalid storage path.');
+  }
+  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+  const capped = records.slice(0, 500);
+  const tempPath = path.resolve(
+    DATA_DIR,
+    `.contact_messages.${crypto.randomBytes(6).toString('hex')}.tmp`
+  );
+  if (!tempPath.startsWith(DATA_DIR + path.sep)) {
+    throw new Error('Invalid temp file path.');
+  }
+  await fs.promises.writeFile(tempPath, JSON.stringify(capped, null, 2), 'utf-8');
+  await fs.promises.rename(tempPath, MESSAGES_FILE);
+}
+
+function enqueueMessageMutation<T>(fn: (records: ContactMessageRecord[]) => Promise<{ next?: ContactMessageRecord[]; result: T }>): Promise<T> {
+  const task = writeQueue.then(async () => {
+    const current = await readMessagesUnsafe();
+    const { next, result } = await fn(current);
+    if (next) {
+      await writeMessagesUnsafe(next);
+    }
+    return result;
+  });
+  writeQueue = task.then(
+    () => undefined,
+    () => undefined
+  );
+  return task;
+}
 
 function saveMessage(record: ContactMessageRecord): Promise<void> {
-  const task = writeQueue.then(async () => {
-    // Enforce strict directory boundary check
-    if (!MESSAGES_FILE.startsWith(DATA_DIR + path.sep)) {
-      throw new Error('Invalid storage path.');
-    }
-    await fs.promises.mkdir(DATA_DIR, { recursive: true });
+  return enqueueMessageMutation(async (current) => ({
+    next: [record, ...current],
+    result: undefined,
+  }));
+}
 
-    let existing: ContactMessageRecord[] = [];
-    try {
-      const raw = await fs.promises.readFile(MESSAGES_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        existing = parsed;
-      }
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code;
-      if (code !== 'ENOENT') {
-        throw err;
-      }
+async function readAdminAuth(): Promise<AdminAuthRecord | null> {
+  if (!AUTH_FILE.startsWith(DATA_DIR + path.sep)) {
+    throw new Error('Invalid auth path.');
+  }
+  try {
+    const raw = await fs.promises.readFile(AUTH_FILE, 'utf-8');
+    const parsed = JSON.parse(raw) as Partial<AdminAuthRecord>;
+    if (typeof parsed.passcodeHash === 'string' && parsed.passcodeHash.includes(':')) {
+      return {
+        passcodeHash: parsed.passcodeHash,
+        claimedAt: typeof parsed.claimedAt === 'string' ? parsed.claimedAt : new Date().toISOString(),
+      };
     }
+    return null;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw err;
+  }
+}
 
-    existing.unshift(record);
-    const capped = existing.slice(0, 500);
-    const tempPath = path.resolve(
-      DATA_DIR,
-      `.contact_messages.${crypto.randomBytes(6).toString('hex')}.tmp`
-    );
-    if (!tempPath.startsWith(DATA_DIR + path.sep)) {
-      throw new Error('Invalid temp file path.');
-    }
-
-    await fs.promises.writeFile(tempPath, JSON.stringify(capped, null, 2), 'utf-8');
-    await fs.promises.rename(tempPath, MESSAGES_FILE);
+function scryptAsync(password: string, salt: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(derivedKey);
+    });
   });
+}
 
-  writeQueue = task.catch(() => {});
-  return task;
+async function hashPasscode(passcode: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = await scryptAsync(passcode, salt);
+  return `${salt}:${derived.toString('hex')}`;
+}
+
+async function verifyPasscodeHash(passcode: string, stored: string): Promise<boolean> {
+  const [salt, expectedHex] = stored.split(':');
+  if (!salt || !expectedHex) return false;
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  const actualBuf = await scryptAsync(passcode, salt);
+  if (expectedBuf.length !== actualBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
+
+function safeEqualStrings(a: string, b: string): boolean {
+  const digestA = crypto.createHash('sha256').update(a).digest();
+  const digestB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
+}
+
+function issueInboxToken(): { token: string; expiresAt: number } {
+  const expiresAt = Date.now() + SESSION_TTL_MS;
+  const payload = Buffer.from(JSON.stringify({ sub: 'owner', exp: expiresAt })).toString(
+    'base64url'
+  );
+  const signature = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(payload)
+    .digest('base64url');
+  return { token: `${payload}.${signature}`, expiresAt };
+}
+
+function verifyInboxToken(authHeader: string | undefined): boolean {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+  const rawToken = authHeader.slice(7).trim();
+  const parts = rawToken.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, signature] = parts;
+  if (!payload || !signature) return false;
+
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(payload)
+    .digest('base64url');
+  const actualBuf = Buffer.from(signature);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (actualBuf.length !== expectedBuf.length) return false;
+  if (!crypto.timingSafeEqual(actualBuf, expectedBuf)) return false;
+
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8')) as {
+      sub?: string;
+      exp?: number;
+    };
+    return decoded.sub === 'owner' && typeof decoded.exp === 'number' && decoded.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+async function sendEmailNotification(record: ContactMessageRecord): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return false;
+
+  const rawRecipient = process.env.CONTACT_RECIPIENT_EMAIL?.trim() || DEFAULT_RECIPIENT_EMAIL;
+  const recipient = isValidEmail(rawRecipient) ? rawRecipient : DEFAULT_RECIPIENT_EMAIL;
+  const from =
+    process.env.RESEND_FROM_EMAIL?.trim() || 'Portfolio Contact <onboarding@resend.dev>';
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [recipient],
+        reply_to: record.email,
+        subject: `[Portfolio Inquiry] ${record.subject}`,
+        text: [
+          `Reference: ${record.id}`,
+          `From: ${record.name} <${record.email}>`,
+          `Subject: ${record.subject}`,
+          `Received: ${record.receivedAt}`,
+          '',
+          record.message,
+        ].join('\n'),
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function startServer() {
@@ -161,13 +342,14 @@ async function startServer() {
       res.status(200).json({
         ok: true,
         id: `SC-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+        emailed: false,
         receivedAt: new Date().toISOString(),
       });
       return;
     }
 
     const clientIp = req.ip || 'unknown';
-    if (isRateLimited(clientIp)) {
+    if (isRateLimited(contactIpHits, clientIp, CONTACT_RATE_LIMIT_MAX)) {
       res.status(429).json({
         ok: false,
         error: 'Too many messages sent recently. Please wait a few minutes and try again.',
@@ -203,14 +385,18 @@ async function startServer() {
       email,
       subject,
       message,
+      status: 'unread',
+      emailed: false,
       receivedAt: new Date().toISOString(),
     };
 
     try {
+      record.emailed = await sendEmailNotification(record);
       await saveMessage(record);
       res.status(201).json({
         ok: true,
         id: record.id,
+        emailed: record.emailed,
         receivedAt: record.receivedAt,
       });
     } catch (err) {
@@ -219,6 +405,200 @@ async function startServer() {
         ok: false,
         error: 'Unable to save your message right now. Please try again later.',
       });
+    }
+  });
+
+  // Owner Inbox authentication status
+  app.get('/api/inbox/status', async (_req, res) => {
+    try {
+      const envPasscode = process.env.ADMIN_PASSCODE?.trim();
+      if (envPasscode) {
+        res.json({ ok: true, configured: true, envManaged: true });
+        return;
+      }
+      const saved = await readAdminAuth();
+      res.json({ ok: true, configured: Boolean(saved), envManaged: false });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Unable to check inbox status.' });
+    }
+  });
+
+  // One-time Owner Inbox passcode claim (locked permanently once configured or if ADMIN_PASSCODE is set)
+  app.post('/api/inbox/setup', async (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (isRateLimited(authIpHits, clientIp, AUTH_RATE_LIMIT_MAX)) {
+      res.status(429).json({ ok: false, error: 'Too many attempts. Please wait a few minutes.' });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | undefined;
+    const passcode = typeof body?.passcode === 'string' ? body.passcode : '';
+    if (passcode.length < 8 || passcode.length > 128) {
+      res.status(400).json({
+        ok: false,
+        error: 'Passcode must be between 8 and 128 characters.',
+      });
+      return;
+    }
+
+    try {
+      const session = await new Promise<{ token: string; expiresAt: number } | 'conflict'>(
+        (resolve, reject) => {
+          const run = authQueue.then(async () => {
+            if (process.env.ADMIN_PASSCODE?.trim()) {
+              return 'conflict' as const;
+            }
+            const existing = await readAdminAuth();
+            if (existing) {
+              return 'conflict' as const;
+            }
+            const passcodeHash = await hashPasscode(passcode);
+            await fs.promises.mkdir(DATA_DIR, { recursive: true });
+            const tempPath = path.resolve(
+              DATA_DIR,
+              `.admin_auth.${crypto.randomBytes(6).toString('hex')}.tmp`
+            );
+            if (!tempPath.startsWith(DATA_DIR + path.sep) || !AUTH_FILE.startsWith(DATA_DIR + path.sep)) {
+              throw new Error('Invalid auth storage path.');
+            }
+            const payload: AdminAuthRecord = {
+              passcodeHash,
+              claimedAt: new Date().toISOString(),
+            };
+            await fs.promises.writeFile(tempPath, JSON.stringify(payload, null, 2), 'utf-8');
+            await fs.promises.rename(tempPath, AUTH_FILE);
+            return issueInboxToken();
+          });
+          authQueue = run.then(
+            () => undefined,
+            () => undefined
+          );
+          run.then(resolve, reject);
+        }
+      );
+
+      if (session === 'conflict') {
+        res.status(409).json({ ok: false, error: 'Owner passcode is already configured.' });
+        return;
+      }
+
+      res.status(201).json({ ok: true, token: session.token, expiresAt: session.expiresAt });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Unable to configure inbox passcode.' });
+    }
+  });
+
+  // Owner Inbox sign-in
+  app.post('/api/inbox/login', async (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (isRateLimited(authIpHits, clientIp, AUTH_RATE_LIMIT_MAX)) {
+      res.status(429).json({ ok: false, error: 'Too many login attempts. Please wait a few minutes.' });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | undefined;
+    const passcode = typeof body?.passcode === 'string' ? body.passcode : '';
+    if (!passcode || passcode.length > 128) {
+      res.status(400).json({ ok: false, error: 'Please enter your passcode.' });
+      return;
+    }
+
+    try {
+      const envPasscode = process.env.ADMIN_PASSCODE?.trim();
+      let valid = false;
+
+      if (envPasscode) {
+        valid = safeEqualStrings(passcode, envPasscode);
+      } else {
+        const saved = await readAdminAuth();
+        if (!saved) {
+          res.status(409).json({ ok: false, error: 'Owner passcode has not been set up yet.' });
+          return;
+        }
+        valid = await verifyPasscodeHash(passcode, saved.passcodeHash);
+      }
+
+      if (!valid) {
+        res.status(401).json({ ok: false, error: 'Incorrect passcode.' });
+        return;
+      }
+
+      const session = issueInboxToken();
+      res.json({ ok: true, token: session.token, expiresAt: session.expiresAt });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Authentication failed.' });
+    }
+  });
+
+  const requireOwnerAuth: express.RequestHandler = (req, res, next) => {
+    if (!verifyInboxToken(req.get('authorization'))) {
+      res.status(401).json({ ok: false, error: 'Unauthorized. Please sign in to the Owner Inbox.' });
+      return;
+    }
+    next();
+  };
+
+  // Protected Owner Inbox routes
+  app.get('/api/messages', requireOwnerAuth, async (_req, res) => {
+    try {
+      const messages = await enqueueMessageMutation(async (current) => ({ result: current }));
+      res.json({ ok: true, messages });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Unable to load messages.' });
+    }
+  });
+
+  app.patch('/api/messages/:id', requireOwnerAuth, async (req, res) => {
+    const id = req.params.id;
+    if (!/^SC-[A-F0-9]{6}$/.test(id)) {
+      res.status(400).json({ ok: false, error: 'Invalid message reference.' });
+      return;
+    }
+    const body = req.body as Record<string, unknown> | undefined;
+    const status = body?.status;
+    if (status !== 'unread' && status !== 'read' && status !== 'replied') {
+      res.status(400).json({ ok: false, error: 'Invalid message status.' });
+      return;
+    }
+
+    try {
+      const updated = await enqueueMessageMutation(async (current) => {
+        const index = current.findIndex((m) => m.id === id);
+        if (index === -1) return { result: null };
+        const copy = [...current];
+        copy[index] = { ...copy[index], status };
+        return { next: copy, result: copy[index] };
+      });
+      if (!updated) {
+        res.status(404).json({ ok: false, error: 'Message not found.' });
+        return;
+      }
+      res.json({ ok: true, message: updated });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Unable to update message.' });
+    }
+  });
+
+  app.delete('/api/messages/:id', requireOwnerAuth, async (req, res) => {
+    const id = req.params.id;
+    if (!/^SC-[A-F0-9]{6}$/.test(id)) {
+      res.status(400).json({ ok: false, error: 'Invalid message reference.' });
+      return;
+    }
+
+    try {
+      const removed = await enqueueMessageMutation(async (current) => {
+        const next = current.filter((m) => m.id !== id);
+        if (next.length === current.length) return { result: false };
+        return { next, result: true };
+      });
+      if (!removed) {
+        res.status(404).json({ ok: false, error: 'Message not found.' });
+        return;
+      }
+      res.json({ ok: true });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Unable to delete message.' });
     }
   });
 
