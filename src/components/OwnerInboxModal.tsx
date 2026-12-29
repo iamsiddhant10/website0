@@ -500,10 +500,20 @@ export function OwnerInboxModal({ open, onClose }: OwnerInboxModalProps) {
                       </button>
                     </form>
                   ) : (
-                    <div className="text-center space-y-4 py-6">
-                      <p className="text-sm text-[#A3A3A3]">
-                        {authError || 'Inbox server is unavailable in static preview mode.'}
+                    <div className="text-center space-y-5 py-6">
+                      <p className="text-sm text-[#A3A3A3] leading-relaxed">
+                        {authError ||
+                          'The live Owner Inbox requires the server runtime. Direct visitor messages are formatted for one-click Gmail and email delivery.'}
                       </p>
+                      <a
+                        href="https://mail.google.com/mail/u/0/#inbox"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 min-h-[44px] bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#000000] text-xs font-bold uppercase tracking-[0.16em] px-6 py-3 transition-colors"
+                      >
+                        <Mail size={14} />
+                        Open Gmail Inbox
+                      </a>
                     </div>
                   )}
                 </div>

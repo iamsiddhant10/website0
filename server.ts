@@ -1,6 +1,7 @@
 import express from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
@@ -13,10 +14,22 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-// Data directory confined strictly within workspace root
-const DATA_DIR = path.resolve(__dirname, 'data');
-const MESSAGES_FILE = path.resolve(DATA_DIR, 'contact_messages.json');
-const AUTH_FILE = path.resolve(DATA_DIR, 'admin_auth.json');
+// Primary data directory inside workspace root, with writable tmpdir fallback for read-only hosts
+const PRIMARY_DATA_DIR = path.resolve(__dirname, 'data');
+const FALLBACK_DATA_DIR = path.resolve(os.tmpdir(), 'sc-portfolio-data');
+let activeDataDir = PRIMARY_DATA_DIR;
+
+function getMessagesFile(dir: string): string {
+  const file = path.resolve(dir, 'contact_messages.json');
+  if (!file.startsWith(dir + path.sep)) throw new Error('Invalid storage path.');
+  return file;
+}
+
+function getAuthFile(dir: string): string {
+  const file = path.resolve(dir, 'admin_auth.json');
+  if (!file.startsWith(dir + path.sep)) throw new Error('Invalid auth path.');
+  return file;
+}
 
 type MessageStatus = 'unread' | 'read' | 'replied';
 
@@ -44,8 +57,8 @@ const SESSION_SECRET =
 
 // Lightweight in-memory IP rate limiters
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-const CONTACT_RATE_LIMIT_MAX = 5;
-const AUTH_RATE_LIMIT_MAX = 8;
+const CONTACT_RATE_LIMIT_MAX = 20;
+const AUTH_RATE_LIMIT_MAX = 10;
 const contactIpHits = new Map<string, number[]>();
 const authIpHits = new Map<string, number[]>();
 
@@ -107,38 +120,54 @@ function normalizeMessage(raw: unknown): ContactMessageRecord | null {
 
 let writeQueue: Promise<void> = Promise.resolve();
 let authQueue: Promise<void> = Promise.resolve();
+let memoryMessagesFallback: ContactMessageRecord[] = [];
 
-async function readMessagesUnsafe(): Promise<ContactMessageRecord[]> {
-  if (!MESSAGES_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid storage path.');
-  }
+async function ensureWritableDataDir(): Promise<string> {
   try {
-    const raw = await fs.promises.readFile(MESSAGES_FILE, 'utf-8');
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map(normalizeMessage).filter((m): m is ContactMessageRecord => m !== null);
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code === 'ENOENT') return [];
-    throw err;
+    await fs.promises.mkdir(activeDataDir, { recursive: true });
+    await fs.promises.access(activeDataDir, fs.constants.W_OK);
+    return activeDataDir;
+  } catch {
+    activeDataDir = FALLBACK_DATA_DIR;
+    await fs.promises.mkdir(activeDataDir, { recursive: true });
+    return activeDataDir;
   }
 }
 
-async function writeMessagesUnsafe(records: ContactMessageRecord[]): Promise<void> {
-  if (!MESSAGES_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid storage path.');
+async function readMessagesUnsafe(): Promise<ContactMessageRecord[]> {
+  for (const dir of [activeDataDir, PRIMARY_DATA_DIR, FALLBACK_DATA_DIR]) {
+    try {
+      const file = getMessagesFile(dir);
+      const raw = await fs.promises.readFile(file, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      const normalized = parsed
+        .map(normalizeMessage)
+        .filter((m): m is ContactMessageRecord => m !== null);
+      memoryMessagesFallback = normalized;
+      return normalized;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') continue;
+      throw err;
+    }
   }
-  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+  return memoryMessagesFallback;
+}
+
+async function writeMessagesUnsafe(records: ContactMessageRecord[]): Promise<void> {
   const capped = records.slice(0, 500);
+  memoryMessagesFallback = capped;
+  const dir = await ensureWritableDataDir();
+  const targetFile = getMessagesFile(dir);
   const tempPath = path.resolve(
-    DATA_DIR,
+    dir,
     `.contact_messages.${crypto.randomBytes(6).toString('hex')}.tmp`
   );
-  if (!tempPath.startsWith(DATA_DIR + path.sep)) {
+  if (!tempPath.startsWith(dir + path.sep)) {
     throw new Error('Invalid temp file path.');
   }
   await fs.promises.writeFile(tempPath, JSON.stringify(capped, null, 2), 'utf-8');
-  await fs.promises.rename(tempPath, MESSAGES_FILE);
+  await fs.promises.rename(tempPath, targetFile);
 }
 
 function enqueueMessageMutation<T>(fn: (records: ContactMessageRecord[]) => Promise<{ next?: ContactMessageRecord[]; result: T }>): Promise<T> {
@@ -165,23 +194,25 @@ function saveMessage(record: ContactMessageRecord): Promise<void> {
 }
 
 async function readAdminAuth(): Promise<AdminAuthRecord | null> {
-  if (!AUTH_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid auth path.');
-  }
-  try {
-    const raw = await fs.promises.readFile(AUTH_FILE, 'utf-8');
-    const parsed = JSON.parse(raw) as Partial<AdminAuthRecord>;
-    if (typeof parsed.passcodeHash === 'string' && parsed.passcodeHash.includes(':')) {
-      return {
-        passcodeHash: parsed.passcodeHash,
-        claimedAt: typeof parsed.claimedAt === 'string' ? parsed.claimedAt : new Date().toISOString(),
-      };
+  for (const dir of [activeDataDir, PRIMARY_DATA_DIR, FALLBACK_DATA_DIR]) {
+    try {
+      const file = getAuthFile(dir);
+      const raw = await fs.promises.readFile(file, 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<AdminAuthRecord>;
+      if (typeof parsed.passcodeHash === 'string' && parsed.passcodeHash.includes(':')) {
+        return {
+          passcodeHash: parsed.passcodeHash,
+          claimedAt:
+            typeof parsed.claimedAt === 'string' ? parsed.claimedAt : new Date().toISOString(),
+        };
+      }
+      return null;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') continue;
+      throw err;
     }
-    return null;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw err;
   }
+  return null;
 }
 
 function scryptAsync(password: string, salt: string): Promise<Buffer> {
@@ -453,12 +484,13 @@ async function startServer() {
               return 'conflict' as const;
             }
             const passcodeHash = await hashPasscode(passcode);
-            await fs.promises.mkdir(DATA_DIR, { recursive: true });
+            const dir = await ensureWritableDataDir();
+            const authTarget = getAuthFile(dir);
             const tempPath = path.resolve(
-              DATA_DIR,
+              dir,
               `.admin_auth.${crypto.randomBytes(6).toString('hex')}.tmp`
             );
-            if (!tempPath.startsWith(DATA_DIR + path.sep) || !AUTH_FILE.startsWith(DATA_DIR + path.sep)) {
+            if (!tempPath.startsWith(dir + path.sep)) {
               throw new Error('Invalid auth storage path.');
             }
             const payload: AdminAuthRecord = {
@@ -466,7 +498,7 @@ async function startServer() {
               claimedAt: new Date().toISOString(),
             };
             await fs.promises.writeFile(tempPath, JSON.stringify(payload, null, 2), 'utf-8');
-            await fs.promises.rename(tempPath, AUTH_FILE);
+            await fs.promises.rename(tempPath, authTarget);
             return issueInboxToken();
           });
           authQueue = run.then(

@@ -18,6 +18,7 @@ interface SubmittedReceipt {
   subject: string;
   message: string;
   emailed: boolean;
+  mode: 'server' | 'direct';
 }
 
 function buildMailtoHref(
@@ -40,6 +41,28 @@ function buildMailtoHref(
   )}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
 }
 
+function buildGmailHref(
+  name: string,
+  email: string,
+  subject: string,
+  message: string
+): string {
+  const cleanSub = subject.trim() || 'Portfolio Inquiry';
+  const bodyLines = [
+    message.trim(),
+    '',
+    '---',
+    `From: ${name.trim() || 'Visitor'}`,
+    email.trim() ? `Reply-To: ${email.trim()}` : '',
+  ].filter(Boolean);
+
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    PROFILE.email
+  )}&su=${encodeURIComponent(`[Portfolio] ${cleanSub}`)}&body=${encodeURIComponent(
+    bodyLines.join('\n')
+  )}`;
+}
+
 export function ContactSection() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -48,9 +71,9 @@ export function ContactSection() {
   const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fallbackMailtoHref, setFallbackMailtoHref] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedDraft, setCopiedDraft] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
 
   const handleCopyEmail = async () => {
@@ -63,10 +86,26 @@ export function ContactSection() {
     }
   };
 
+  const handleCopyDraft = async (draft: SubmittedReceipt) => {
+    const text = [
+      `To: ${PROFILE.email}`,
+      `Subject: [Portfolio] ${draft.subject}`,
+      `From: ${draft.name} (${draft.email})`,
+      '',
+      draft.message,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedDraft(true);
+      window.setTimeout(() => setCopiedDraft(false), 2400);
+    } catch {
+      setCopiedDraft(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    setFallbackMailtoHref(null);
     setReceipt(null);
 
     const cleanName = name.trim();
@@ -105,32 +144,50 @@ export function ContactSection() {
         | { ok?: boolean; id?: string; emailed?: boolean; error?: string }
         | null;
 
-      if (!response.ok || !data?.ok) {
-        if (response.status === 404 || response.status === 405 || response.status >= 500) {
-          setFallbackMailtoHref(
-            buildMailtoHref(cleanName, cleanEmail, cleanSubject, cleanMessage)
-          );
-        }
-        setError(data?.error || 'Could not deliver via server. You can send directly below.');
+      if (response.ok && data?.ok) {
+        setReceipt({
+          id: data.id ?? 'SC-SENT',
+          name: cleanName,
+          email: cleanEmail,
+          subject: cleanSubject || 'General Inquiry',
+          message: cleanMessage,
+          emailed: Boolean(data.emailed),
+          mode: 'server',
+        });
+        setName('');
+        setEmail('');
+        setSubject('');
+        setMessage('');
+        setWebsite('');
         return;
       }
 
+      // If the API explicitly rejected user input or rate-limited (JSON error present), display it
+      if (data?.error && response.status >= 400 && response.status < 500 && response.status !== 404 && response.status !== 405) {
+        setError(data.error);
+        return;
+      }
+
+      // Static/preview host fallback without backend API: prepare seamless direct email delivery
       setReceipt({
-        id: data.id ?? 'SC-SENT',
+        id: 'DIRECT',
         name: cleanName,
         email: cleanEmail,
         subject: cleanSubject || 'General Inquiry',
         message: cleanMessage,
-        emailed: Boolean(data.emailed),
+        emailed: false,
+        mode: 'direct',
       });
-      setName('');
-      setEmail('');
-      setSubject('');
-      setMessage('');
-      setWebsite('');
     } catch {
-      setFallbackMailtoHref(buildMailtoHref(cleanName, cleanEmail, cleanSubject, cleanMessage));
-      setError('Contact server could not be reached. Send your draft directly via email below.');
+      setReceipt({
+        id: 'DIRECT',
+        name: cleanName,
+        email: cleanEmail,
+        subject: cleanSubject || 'General Inquiry',
+        message: cleanMessage,
+        emailed: false,
+        mode: 'direct',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -382,41 +439,51 @@ export function ContactSection() {
               {error && (
                 <div
                   role="alert"
-                  className="text-sm text-[#FFFFFF] border border-[#FFFFFF] bg-[#000000] px-4 py-3.5 space-y-3"
+                  className="text-sm text-[#FFFFFF] border border-[#FFFFFF] bg-[#000000] px-4 py-3.5"
                 >
                   <p>{error}</p>
-                  {fallbackMailtoHref && (
-                    <a
-                      href={fallbackMailtoHref}
-                      className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] bg-[#FFFFFF] text-[#000000] hover:bg-[#E5E5E5] px-4 py-2.5 transition-colors"
-                    >
-                      <Mail size={13} />
-                      Open Pre-Filled Email App
-                    </a>
-                  )}
                 </div>
               )}
 
               {receipt && (
                 <div
                   role="status"
-                  className="text-sm text-[#000000] bg-[#FFFFFF] p-4 sm:p-5 space-y-3"
+                  className="text-sm text-[#000000] bg-[#FFFFFF] p-4 sm:p-5 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="font-heading font-bold uppercase text-xs tracking-[0.16em]">
-                        Message Received · {receipt.id}
+                        {receipt.mode === 'server'
+                          ? `Message Received · ${receipt.id}`
+                          : 'Direct Email Ready'}
                       </p>
                       <p className="text-sm text-[#171717] mt-1">
-                        {receipt.emailed
-                          ? 'Your inquiry was delivered to Siddhant’s inbox and email.'
-                          : 'Your inquiry has been saved to Siddhant’s Owner Inbox.'}
+                        {receipt.mode === 'server'
+                          ? receipt.emailed
+                            ? 'Your inquiry was saved to Siddhant’s Owner Inbox and emailed directly.'
+                            : 'Your inquiry has been saved to Siddhant’s Owner Inbox.'
+                          : `Your message is formatted and ready to send straight to ${PROFILE.email}.`}
                       </p>
                     </div>
                     <Check size={18} className="shrink-0 mt-0.5" />
                   </div>
 
-                  <div className="pt-2 border-t border-[#E5E5E5] flex flex-wrap items-center gap-3">
+                  <div className="pt-3 border-t border-[#E5E5E5] flex flex-wrap items-center gap-2.5">
+                    <a
+                      href={buildGmailHref(
+                        receipt.name,
+                        receipt.email,
+                        receipt.subject,
+                        receipt.message
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 min-h-[38px] text-xs font-semibold uppercase tracking-[0.14em] bg-[#000000] text-[#FFFFFF] hover:bg-[#171717] px-3.5 py-2 transition-colors"
+                    >
+                      <Mail size={13} />
+                      Send via Gmail
+                      <ArrowUpRight size={13} />
+                    </a>
                     <a
                       href={buildMailtoHref(
                         receipt.name,
@@ -424,21 +491,46 @@ export function ContactSection() {
                         receipt.subject,
                         receipt.message
                       )}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] bg-[#000000] text-[#FFFFFF] hover:bg-[#171717] px-3.5 py-2 transition-colors"
+                      className="inline-flex items-center gap-1.5 min-h-[38px] text-xs font-semibold uppercase tracking-[0.14em] border border-[#000000] text-[#000000] hover:bg-[#F5F5F5] px-3.5 py-2 transition-colors"
                     >
                       <Mail size={13} />
-                      Also Send via Email App
+                      Open Email App
                     </a>
-                    <span className="text-xs text-[#525252]">
-                      Replies will be sent to {receipt.email}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDraft(receipt)}
+                      className="inline-flex items-center gap-1.5 min-h-[38px] text-xs font-semibold uppercase tracking-[0.14em] border border-[#D4D4D4] text-[#000000] hover:border-[#000000] px-3.5 py-2 transition-colors cursor-pointer"
+                    >
+                      {copiedDraft ? <Check size={13} /> : <Copy size={13} />}
+                      {copiedDraft ? 'Copied' : 'Copy Message'}
+                    </button>
+                    {receipt.mode === 'direct' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setName('');
+                          setEmail('');
+                          setSubject('');
+                          setMessage('');
+                          setWebsite('');
+                          setReceipt(null);
+                        }}
+                        className="inline-flex items-center min-h-[38px] text-xs uppercase tracking-[0.14em] text-[#525252] hover:text-[#000000] px-2.5 py-2 transition-colors cursor-pointer"
+                      >
+                        Clear Form
+                      </button>
+                    )}
                   </div>
+
+                  <p className="text-xs text-[#525252]">
+                    Replies will be sent to {receipt.email}
+                  </p>
                 </div>
               )}
 
               <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="text-xs text-[#737373]">
-                  Saved directly to the Owner Inbox &amp; ready for email reply.
+                  Direct Owner Inbox &amp; one-click Gmail / email delivery.
                 </p>
                 <button
                   type="submit"
